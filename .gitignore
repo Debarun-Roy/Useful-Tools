@@ -163,3 +163,10 @@ LOCALHOST-COMMANDS.md
 
 # Rotated DAO runtime logs contain machine-local diagnostics.
 /dao_logs.log.*
+
+# Required Emote source and sanitized evidence; disposable E3 runtime.
+# !/docs/03_EmoteUtils/
+/.e3/
+
+# E4 isolated load/recovery/runtime artifacts; curated evidence stays visible.
+/.e4/

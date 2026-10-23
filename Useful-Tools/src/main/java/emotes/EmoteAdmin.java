@@ -14,7 +14,7 @@ public final class EmoteAdmin {
             throw new IllegalArgumentException("Explicit database configuration required; default storage is forbidden for maintenance");
         try(Connection c=EmoteDb.open()) {
             CatalogSeed.load(); // Fail missing/damaged package before any migration.
-            if(install){EmoteMigration.migrate(c);CatalogImport.install(c);}
+            if(install){EmoteMigration.migrate(c);PrivateMigration.migrate(c);CatalogImport.install(c);}
             else CatalogImport.activate(c,args[1]);
             System.out.println("Emote maintenance complete; tool state unchanged (default disabled)");
         }catch(Exception e){System.err.println("Emote maintenance failed; inspect sanitized prerequisite evidence");System.exit(1);}

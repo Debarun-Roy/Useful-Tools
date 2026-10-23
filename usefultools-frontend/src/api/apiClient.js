@@ -195,7 +195,7 @@ export async function request(
     unauthorizedHandled = false
   }
 
-  return { status: response.status, data }
+  return { status: response.status, data, retryAfter: response.headers.get('Retry-After') }
 }
 
 
@@ -858,3 +858,9 @@ export const exportBackendSchema = (text, digest, signal) => request('/backend-s
 // Bounded catalog reads use the shared credentialed/session-aware client.
 export const fetchEmoteCategories = (params = {}, signal) => request(`/emotes/categories?${new URLSearchParams(params)}`, { signal })
 export const fetchEmoteCatalog = (params, signal) => request(`/emotes/catalog?${new URLSearchParams(params)}`, { signal })
+export const fetchMyEmotes = (params = {}, signal) => request(`/emotes/mine?${new URLSearchParams(params)}`, { signal })
+export const saveMyEmote = (entry, signal) => {
+  const { id, revision, name, value, kind, categoryId, tags } = entry
+  return request(`/emotes/mine${id ? `/${encodeURIComponent(id)}` : ''}`, { method: id ? 'PUT' : 'POST', isJson: true, body: { name, value, kind, categoryId, tags, ...(id ? { revision } : {}) }, signal })
+}
+export const deleteMyEmote = (entry, signal) => request(`/emotes/mine/${encodeURIComponent(entry.id)}?revision=${entry.revision}`, { method: 'DELETE', signal })

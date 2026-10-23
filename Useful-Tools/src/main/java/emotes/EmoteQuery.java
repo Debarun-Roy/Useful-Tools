@@ -23,7 +23,7 @@ public record EmoteQuery(String type,String category,String subgroup,String q,bo
         if(!f.containsKey(key))return fallback;String s=f.get(key);if(!s.matches("[0-9]+"))throw invalid();
         try{int n=Integer.parseInt(s);if(n<low || n>high)throw invalid();return n;}catch(NumberFormatException e){throw invalid();}
     }
-    private static String decode(String value) {
+    static String decode(String value) {
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();
         for(int i=0;i<value.length();i++) {
             char ch=value.charAt(i);

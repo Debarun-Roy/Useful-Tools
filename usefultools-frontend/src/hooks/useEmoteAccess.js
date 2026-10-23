@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { fetchEmoteCategories } from '../api/apiClient'
+import { fetchEmoteCategories, fetchMyEmotes } from '../api/apiClient'
 import { useAuth } from '../auth/useAuth'
 
 // The strict endpoint distinguishes disabled, failed storage and expired sessions.
@@ -18,7 +18,11 @@ export default function useEmoteAccess() {
       running = true
       const current = new AbortController(); controller = current
       try {
-        const { status, data } = await fetchEmoteCategories({ type: 'all' }, current.signal)
+        let { status, data } = await fetchEmoteCategories({ type: 'all' }, current.signal)
+        // A missing active catalog does not disable a registered owner's private library.
+        if (status === 503 && data?.errorCode === 'CATALOG_UNAVAILABLE' && role !== 'guest' && username !== 'Guest User') {
+          const response = await fetchMyEmotes({ limit: '1' }, current.signal); status = response.status; data = response.data
+        }
         if (alive && !current.signal.aborted) setState({ identity, status: status === 200 && data?.success ? 'enabled' : status === 403 ? 'disabled' : status === 401 ? 'expired' : 'unavailable' })
       } catch {
         if (alive && !current.signal.aborted) setState({ identity, status: navigator.onLine ? 'unavailable' : 'offline' })
@@ -36,6 +40,6 @@ export default function useEmoteAccess() {
       window.removeEventListener('offline', offline); window.removeEventListener('focus', changed); window.removeEventListener('online', changed)
       window.removeEventListener('emote-availability', changed); window.removeEventListener('storage', storage)
     }
-  }, [identity, username, revision])
+  }, [identity, username, role, revision])
   return { status: state.identity === identity ? state.status : 'checking', refresh, identity }
 }

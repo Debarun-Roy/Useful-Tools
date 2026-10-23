@@ -7,17 +7,21 @@ import AppHeader from '../../components/AppHeader/AppHeader'
 import ThemePicker from '../../components/ThemePicker/ThemePicker'
 import { TYPES, parseQuery, queryString, catalogParams } from './query'
 import styles from './EmoteUtilsPage.module.css'
+import { EmoteWorkbench } from './PrivateLibrary'
+import { clearDraft, hasDraft } from './draftMemory'
 
 export default function EmoteUtilsPage() {
   const { username, logout, isGuest } = useAuth()
   const access = useEmoteAccess(), navigate = useNavigate()
+  useEffect(() => { if (access.status === 'disabled') clearDraft() }, [access.status])
+  function back() { if (!hasDraft() || window.confirm('Discard this unsaved expression and leave?')) { clearDraft(); navigate('/dashboard') } }
   async function signOut() { logout(); try { await logoutUser() } catch { /* local identity is already cleared */ } }
   return <div className={styles.page}>
-    <AppHeader username={username} onLogout={signOut} onBack={() => navigate('/dashboard')} glyph=":)" />
+    <AppHeader username={username} onLogout={signOut} onBack={back} glyph=":)" />
     <main className={styles.main}>
       <div className={styles.title}><div><p>Expressions, ready to copy</p><h1>EmoteUtils</h1></div><ThemePicker /></div>
       <p>Browse emoji, text faces, kaomoji and symbols. Appearance depends on your platform; names and code points remain available.</p>
-      {access.status === 'enabled' ? <Catalog key={access.identity} isGuest={isGuest} /> : <section className={styles.state} aria-live="polite">
+      {access.status === 'enabled' ? <EmoteWorkbench key={access.identity} identity={access.identity} isGuest={isGuest} onSignIn={() => { logout(); navigate('/login') }}>{start => <Catalog isGuest={isGuest} onStart={start} />}</EmoteWorkbench> : <section className={styles.state} aria-live="polite">
         <h2>{access.status === 'checking' ? 'Checking availability…' : access.status === 'disabled' ? 'EmoteUtils is disabled' : access.status === 'offline' ? 'You’re offline' : access.status === 'expired' ? 'Please sign in again' : 'EmoteUtils is unavailable'}</h2>
         <p>{access.status === 'disabled' ? 'An administrator has turned this tool off.' : 'Catalog access requires an active connection and session.'}</p>
         {access.status !== 'checking' && <button onClick={access.refresh}>Check again</button>}
@@ -26,7 +30,7 @@ export default function EmoteUtilsPage() {
   </div>
 }
 
-function Catalog({ isGuest }) {
+function Catalog({ isGuest, onStart }) {
   const [params, setParams] = useSearchParams()
   const query = parseQuery(params), canonical = queryString(query)
   const [attempt, setAttempt] = useState(0)
@@ -147,6 +151,7 @@ function Catalog({ isGuest }) {
             <div className={`${styles.preview} ${entry.kind !== 'emoji' ? styles.textPreview : ''}`} aria-hidden="true">{entry.value}</div>
             <h3 title={entry.name}>{entry.name}</h3>
             <div className={styles.actions}><button aria-label={`Copy ${entry.name}`} onClick={e => copy(entry, e.currentTarget)}>Copy</button><button aria-label={`Expand ${entry.name}`} onClick={e => open(entry, e.currentTarget)}>Expand</button></div>
+            <button className={styles.start} aria-label={`Use ${entry.name} as starting point`} onClick={e => onStart(entry, e.currentTarget)}>Use as starting point</button>
           </li>)}</ul>
           <nav className={styles.paging} aria-label="Result pages"><button disabled={!query.offset} onClick={() => update({ offset: Math.max(0, query.offset - 60) }, true)}>Previous</button><span>Page {Math.floor(query.offset / 60) + 1}</span><button disabled={!active.data.hasMore} onClick={() => update({ offset: query.offset + 60 }, true)}>Next</button></nav>
         </>}

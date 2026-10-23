@@ -93,6 +93,7 @@ public class UserUtils {
         try (Connection conn = DatabaseUtils.getSQLite3Connection()) {
             if (conn == null) return false;
             deleteAtomically(conn, username, removeAccount);
+            if (removeAccount) common.AccountSessions.invalidate(username);
             return true;
         } catch (SQLException | RuntimeException e) {
             // No account identifiers, SQL text or personal records in the failure log.
@@ -105,11 +106,18 @@ public class UserUtils {
     static void deleteAtomically(Connection conn, String username, boolean removeAccount) throws SQLException {
         if (conn == null || username == null || username.isBlank()) throw new SQLException("Connection and nonblank username required");
         if (!conn.getAutoCommit()) throw new SQLException("Deletion requires an unused transaction");
+        emotes.EmoteDb.configure(conn);
         conn.setAutoCommit(false);
         boolean transactionEnded = false;
         Throwable primaryFailure = null;
         try {
             verifyAccount(conn, username, removeAccount);
+            if (tableExists(conn, "emote_user_entry")) {
+                try (PreparedStatement statement = conn.prepareStatement("DELETE FROM emote_user_entry WHERE owner_id = ? COLLATE BINARY")) {
+                    statement.setString(1, username);
+                    statement.executeUpdate();
+                }
+            }
             for (String table : USER_DATA_TABLES) {
                 if (!tableExists(conn, table)) continue;
                 try (PreparedStatement statement = conn.prepareStatement("DELETE FROM " + table + " WHERE username = ?")) {
