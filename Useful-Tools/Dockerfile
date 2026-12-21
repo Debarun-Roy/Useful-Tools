@@ -41,4 +41,4 @@ COPY --from=build /app/target/UsefulTools.war /usr/local/tomcat/webapps/ROOT.war
 RUN mkdir -p /databases
 ENV SQLITE_DB_PATH=/databases/UsefulTools.db
 EXPOSE 8080
-CMD ["sh", "-c", "test -s \"$SQLITE_DB_PATH\" || { echo 'Provision the application database on the persistent volume before startup' >&2; exit 1; }; exec catalina.sh run"]
+CMD ["sh", "-c", "test -s \"$SQLITE_DB_PATH\" || [ \"$UT_PROFILE\" = staging ] || { echo 'Provision the application database on the persistent volume before startup' >&2; exit 1; }; exec catalina.sh run"]
