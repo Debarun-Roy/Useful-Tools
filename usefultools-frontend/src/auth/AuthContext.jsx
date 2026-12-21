@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AuthContext } from './AuthContextStore'
 import { setCsrfToken, clearCsrfToken } from '../api/apiClient'
 import { fetchCsrfToken, validateSession } from '../api/apiClient'
+import { expireDraft, clearDraft, loginDraft } from '../pages/EmoteUtilsPage/draftMemory'
 
 const CSRF_STORAGE_KEY = '_ut_xsrf'
 const ROLE_STORAGE_KEY = '_ut_role'
@@ -14,6 +15,7 @@ export function AuthProvider({ children }) {
   // ── Unauthorized handler ─────────────────────────────────────────────────
   useEffect(() => {
     const handler = ({ path }) => {
+      expireDraft()
       setAuthNotice(
         path?.includes('/auth/')
           ? null
@@ -73,6 +75,7 @@ export function AuthProvider({ children }) {
    */
   function login(name, token, userRole) {
     const resolvedRole = userRole || 'user'
+    loginDraft(JSON.stringify([name, resolvedRole]))
     setUsername(name)
     setRole(resolvedRole)
     localStorage.setItem('username', name)
@@ -82,6 +85,7 @@ export function AuthProvider({ children }) {
   }
 
   function logout() {
+    clearDraft()
     setUsername(null)
     setRole(null)
     localStorage.removeItem('username')
