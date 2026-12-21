@@ -22,7 +22,7 @@ test('API helper composes one /api prefix, sends CSRF and forwards AbortSignal',
     .replace('import.meta.env.VITE_API_BASE', "'/api'")
   const api = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`)
   const original = globalThis.fetch; const calls = []
-  globalThis.fetch = async (url, options) => { calls.push({ url, options }); return { status: 422, text: async () => JSON.stringify({ success: false, errorCode: 'INVALID_SPECIFICATION', data: { result: { valid: false } } }) } }
+  globalThis.fetch = async (url, options) => { calls.push({ url, options }); return { status: 422, headers: new Headers(), text: async () => JSON.stringify({ success: false, errorCode: 'INVALID_SPECIFICATION', data: { result: { valid: false } } }) } }
   try {
     api.setCsrfToken('synthetic-unit-token')
     const controller = new AbortController()

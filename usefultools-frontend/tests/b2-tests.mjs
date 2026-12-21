@@ -25,9 +25,9 @@ test('binary API success, structured JSON error, non-JSON failure, raw duplicate
     assert.equal(calls[0].options.signal, signal); assert.equal(calls[0].options.credentials, 'include')
     assert.equal(calls[0].options.headers['X-XSRF-TOKEN'], 'synthetic')
     assert.ok(calls[0].options.body.includes('"x":1,"x":2'))
-    response = { ok: false, status: 409, text: async () => '{"success":false,"errorCode":"PREVIEW_DIGEST_MISMATCH"}' }
+    response = { ok: false, status: 409, headers: new Headers(), text: async () => '{"success":false,"errorCode":"PREVIEW_DIGEST_MISMATCH"}' }
     assert.equal((await api.exportBackendSchema('{}', 'b'.repeat(64))).data.errorCode, 'PREVIEW_DIGEST_MISMATCH')
-    response = { ok: false, status: 502, text: async () => '<h1>Unavailable</h1>' }
+    response = { ok: false, status: 502, headers: new Headers(), text: async () => '<h1>Unavailable</h1>' }
     assert.equal((await api.exportBackendSchema('{}', 'b'.repeat(64))).data.success, false)
     await api.generateBackendSchema('{}', signal); assert.equal(calls.at(-1).url, '/api/backend-support/generate')
   } finally { globalThis.fetch = original }
