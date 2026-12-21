@@ -1,0 +1,39 @@
+{
+  "catalogVersion": "emote-1-unicode-17.0",
+  "preparedDate": "2026-10-12",
+  "unicodeVersion": "17.0",
+  "sourceUrl": "https://www.unicode.org/Public/17.0.0/emoji/emoji-test.txt",
+  "licenseUrl": "https://www.unicode.org/license.txt",
+  "emojiRows": 5225,
+  "emojiByQualification": {
+    "fully-qualified": 3944,
+    "unqualified": 243,
+    "minimally-qualified": 1029,
+    "component": 9
+  },
+  "emojiByCategory": {
+    "Smileys & Emotion": 187,
+    "People & Body": 3468,
+    "Component": 9,
+    "Animals & Nature": 167,
+    "Food & Drink": 133,
+    "Travel & Places": 268,
+    "Activities": 96,
+    "Objects": 316,
+    "Symbols": 305,
+    "Flags": 276
+  },
+  "curatedRows": 144,
+  "curatedByKind": {
+    "ascii": 38,
+    "kaomoji": 53,
+    "symbol": 53
+  },
+  "defaultEmojiRows": 3953,
+  "sha256": {
+    "sources/emoji-test-17.0.txt": "1d8a944f88d7952f7ef7c5167fef3c67995bcae24543949710231b03a201acda",
+    "sources/UNICODE-LICENSE.txt": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96",
+    "emoji-17.0.json": "8919e698f73d59874bb28524ed1d32062b769abad040c0829768c94493268ce6",
+    "text-and-symbols.json": "c39baaf492576f77a3723c2d9285daf8ef482ddabece9df5a6df87bfacb66844"
+  }
+}

@@ -61,13 +61,25 @@ test-output/
 # CACHE FILES
 ######################################
 .cache/
+.vite/
+.eslintcache
+*.tsbuildinfo
 *.tmp
 *.temp
+
+# Common generated tooling directories (keep similarly named source directories tracked).
+**/build/
+**/out/
+**/logs/
+**/tmp/
+**/temp/
 
 ######################################
 # PLANNING DOCS
 ######################################
 /docs/*
+!/docs/03_EmoteUtils/
+!/docs/03_EmoteUtils/**
 !/docs/backend-support/
 
 # E0 reviewed inputs/evidence stay visible; disposable experiments do not.

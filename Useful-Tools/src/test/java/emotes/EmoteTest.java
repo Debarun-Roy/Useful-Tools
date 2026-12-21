@@ -68,6 +68,11 @@ class EmoteTest {
         try(var c=open("checksum")){EmoteMigration.migrate(c);sql(c,"UPDATE emote_schema_migration SET checksum='"+"a".repeat(64)+"'");assertThrows(SQLException.class,()->EmoteMigration.migrate(c));assertEquals(2,number(c,"SELECT count(*) FROM emote_schema_migration WHERE checksum='"+"a".repeat(64)+"'"));}
     }
     @Test void concurrentMigratorsAndImportersActuallyExecute() throws Exception {
+        // Create the shared SQLite file before releasing both workers. On
+        // Windows simultaneous first-open can race at the filesystem level
+        // before either migrator has reached the database locking behavior
+        // this test is intended to exercise.
+        try(var ignored=open("concurrent")) { }
         CountDownLatch ready=new CountDownLatch(2),go=new CountDownLatch(1);ExecutorService pool=Executors.newFixedThreadPool(2);
         try {List<Future<?>> tasks=new ArrayList<>();for(int i=0;i<2;i++)tasks.add(pool.submit(()->{try{ready.countDown();assertTrue(go.await(5,TimeUnit.SECONDS));try(var c=open("concurrent")){EmoteMigration.migrate(c);CatalogImport.install(c);}}catch(Exception e){throw new RuntimeException(e);}}));assertTrue(ready.await(5,TimeUnit.SECONDS));go.countDown();for(var t:tasks)t.get(20,TimeUnit.SECONDS);}
         finally{pool.shutdownNow();}

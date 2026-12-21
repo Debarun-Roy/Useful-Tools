@@ -10,16 +10,7 @@ function getWindowOrigin() {
   return window.location.origin
 }
 
-function isLocalOrigin(origin) {
-  return origin === 'http://localhost:3000'
-    || origin === 'http://127.0.0.1:3000'
-    || origin === 'http://localhost:5173'
-    || origin === 'http://127.0.0.1:5173'
-}
-
 export function normalizeApiBase(value) {
-  if (isLocalOrigin(getWindowOrigin())) return '/api'
-
   if (!value || !value.trim()) {
     return '/api'
   }
@@ -42,7 +33,7 @@ export function normalizeApiBase(value) {
     return '/api'
   }
 
-  if (apiOrigin === currentOrigin || isLocalOrigin(currentOrigin)) {
+  if (apiOrigin === currentOrigin) {
     return normalized
   }
 

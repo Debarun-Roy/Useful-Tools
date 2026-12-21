@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import socket
 import subprocess
@@ -68,6 +69,16 @@ def execute(command, cwd, name, env=None):
         record.write(json.dumps({'command': list(map(str, command)), 'cwd': str(cwd),
                                  'exitCode': result.returncode, 'log': str(log_path)}) + '\n')
     if result.returncode:
+        if name == 'frontend-install':
+            output = log_path.read_text(encoding='utf-8', errors='replace')
+            if 'EPERM' in output and 'unlink' in output:
+                match = re.search(r"(?:npm error )?path\s+([^\r\n]+)", output, re.IGNORECASE)
+                blocked = match.group(1).strip() if match else 'the native dependency file named in the log'
+                raise RuntimeError(
+                    f'npm ci could not unlink {blocked}. The Windows file may be held by Node/Vite, '
+                    f'an IDE, or endpoint protection. Stop only the process holding that file, then '
+                    f'retry npm ci. Full npm output: {log_path}'
+                )
         raise RuntimeError(f'{name} failed ({result.returncode}); inspect {log_path}')
     print(f'PASS {name}', flush=True)
 
@@ -83,6 +94,15 @@ def build():
         raise RuntimeError('The checked-in frontend requires Node 24.x')
     # Preserve the existing package lock. Install only when dependencies are absent.
     if not (FRONTEND / 'node_modules/vite/bin/vite.js').exists():
+        previous = active()
+        if previous and not (previous / 'stopped').exists():
+            state = run_state(previous)
+            if state['state'] not in ('stale', 'stopped'):
+                raise RuntimeError(
+                    'Frontend dependencies need npm ci, but a localhost run may still use node_modules. '
+                    'Run python scripts/local/dev.py stop, confirm the owned frontend process exited, '
+                    'then retry build.'
+                )
         execute([shutil.which('npm'), 'ci'], FRONTEND, 'frontend-install', env)
     # Quarantine only generated launcher outputs; preserve databases, config and run logs.
     archive = LOCAL / 'verification' / ('generated-before-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ'))

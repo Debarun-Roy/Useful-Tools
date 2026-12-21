@@ -49,19 +49,17 @@ await run('cross-origin api base is rejected in production-like browser context'
   delete globalThis.window
 })
 
-await run('local development always uses its same-origin proxy', () => {
+await run('local development rejects cross-origin bases and uses its proxy path', () => {
   globalThis.window = {
     location: {
       origin: 'http://localhost:3000',
     },
   }
 
-  assert.equal(
-    resolveApiBase('http://localhost:8080/UsefulTools/api'),
-    '/api'
-  )
+  assert.equal(resolveApiBase('/api'), '/api')
+  assert.equal(resolveApiBase('http://localhost:8080/UsefulTools/api'), '/api')
   assert.equal(resolveApiBase('https://production.invalid/api'), '/api')
-  assert.equal(resolveApiBase('/api/api'), '/api')
+  assert.equal(resolveApiBase('/api/api'), '/api/api')
 
   delete globalThis.window
 })

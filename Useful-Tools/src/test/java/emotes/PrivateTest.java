@@ -35,7 +35,11 @@ class PrivateTest {
         JsonObject updated=json(service().save("A","user",id,input(":))",1)));assertEquals(2,updated.get("revision").getAsInt());failure(409,"REVISION_CONFLICT",()->service().delete("A","user",id,1));service().delete("A","user",id,2);failure(404,"NOT_FOUND",()->service().delete("A","user",id,2));
     }
     @Test void validationGoldenValuesAndBoundaries()throws Exception {
-        JsonObject fixture=JsonParser.parseString(Files.readString(Path.of("../docs/03_EmoteUtils/e0/fixtures.json"))).getAsJsonObject();
+        JsonObject fixture;
+        try(var stream=PrivateTest.class.getResourceAsStream("/emotes/fixtures/fixtures.json")) {
+            assertNotNull(stream, "Required EmoteUtils golden fixture missing from test classpath");
+            fixture=JsonParser.parseString(new String(stream.readAllBytes(),StandardCharsets.UTF_8)).getAsJsonObject();
+        }
         for(JsonElement e:fixture.getAsJsonArray("values")){JsonObject v=e.getAsJsonObject();if(v.get("accept").getAsBoolean())assertDoesNotThrow(()->input(v.get("value").getAsString(),0),v.get("id").getAsString());else assertThrows(EmoteService.Failure.class,()->input(v.get("value").getAsString(),0),v.get("id").getAsString());}
         input("\ud83d\ude00".repeat(256),0);failure(422,"INVALID_VALUE",()->input("\ud83d\ude00".repeat(257),0));
         for(String s:List.of("\ud800","\udc00","x\n","x\u202e","x\u2066","x\ufeff","x\ue000","x\ufdd0","x\u0378","\u0301","\u200d","\ufe0f"))assertThrows(EmoteService.Failure.class,()->input(s,0));
