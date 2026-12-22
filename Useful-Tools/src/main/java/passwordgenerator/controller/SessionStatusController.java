@@ -15,12 +15,11 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 /**
- * Session Status Endpoint for Analytics & Debugging.
+ * Session Status Endpoint used to restore a browser's authenticated state.
  *
  * This endpoint allows the frontend to explicitly verify that the session is
- * still valid after login. It's primarily used for debugging session issues
- * and ensuring the JSESSIONID cookie is being transmitted properly in
- * cross-origin deployments (Vercel → Railway).
+ * still valid after a page reload. It intentionally does not expose the
+ * container's session identifier or session timing details.
  *
  * GET /api/auth/session-status
  *
@@ -30,6 +29,7 @@ import jakarta.servlet.http.HttpSession;
  *     "success": true,
  *     "data": {
  *       "username": "user123",
+ *       "role": "user",
  *       "authenticated": true
  *     }
  *   }
@@ -80,12 +80,10 @@ public class SessionStatusController extends HttpServlet {
 
             // Session is valid and authenticated
             LinkedHashMap<String, Object> data = new LinkedHashMap<>();
+            Object role = session.getAttribute("role");
             data.put("username", username);
+            data.put("role", role == null ? "user" : role);
             data.put("authenticated", true);
-            data.put("sessionId", session.getId());
-            data.put("creationTime", session.getCreationTime());
-            data.put("lastAccessedTime", session.getLastAccessedTime());
-            data.put("maxInactiveInterval", session.getMaxInactiveInterval());
 
             response.setStatus(HttpServletResponse.SC_OK);
             out.print(gson.toJson(ApiResponse.ok(data)));

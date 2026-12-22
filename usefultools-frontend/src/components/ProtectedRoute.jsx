@@ -1,14 +1,13 @@
 import { Navigate } from 'react-router-dom'
 import { useAuth }   from '../auth/useAuth'
+import { AUTH_STATUS, isProtectedRouteReady } from '../auth/authLifecycle'
 
 /**
  * ProtectedRoute — a guard that blocks unauthenticated access to a route.
  *
- * HOW IT WORKS:
- * It reads isLoggedIn from AuthContext. If the user is not logged in, it
- * renders <Navigate to="/login" replace /> instead of the page content —
- * React Router immediately performs a client-side redirect to /login.
- * The protected page never renders, so there is no flash of content.
+ * It waits for AuthContext to validate any restored server session. Until
+ * authentication is established, the protected page never renders. Once
+ * validation settles, unauthenticated users are redirected to /login.
  *
  * The "replace" prop means the redirect replaces the current history entry
  * rather than pushing a new one. This prevents the back button from
@@ -29,9 +28,13 @@ import { useAuth }   from '../auth/useAuth'
  *   } />
  */
 export default function ProtectedRoute({ children }) {
-  const { isLoggedIn } = useAuth()
+  const auth = useAuth()
 
-  if (!isLoggedIn) {
+  if (auth.authStatus === AUTH_STATUS.INITIALIZING || auth.authStatus === AUTH_STATUS.AUTHENTICATING) {
+    return <div role="status" aria-live="polite">Checking session…</div>
+  }
+
+  if (!isProtectedRouteReady(auth)) {
     return <Navigate to="/login" replace />
   }
 

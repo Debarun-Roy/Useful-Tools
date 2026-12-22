@@ -106,3 +106,5 @@ await run('Emote URL canonicalization, exact literal queries, bounds and API enc
 const { checkPrivateUnicode, checkDraftIsolation } = await import('./emote-private.mjs')
 await run('Private Unicode17 golden policy, scalar bounds and caret insertion', checkPrivateUnicode)
 await run('Private draft expiry, same-account recovery and identity/logout isolation', checkDraftIsolation)
+const { runAuthLifecycleTests } = await import('./auth-lifecycle-tests.mjs')
+await run('Auth restore, guest-login ordering, stale 401 handling, Strict Mode single-flight and registered login', runAuthLifecycleTests)

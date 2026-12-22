@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
+import { AUTH_STATUS, isProtectedRouteReady } from '../../auth/authLifecycle'
 
 /**
  * AdminRoute — Sprint 17 RBAC.
@@ -11,20 +11,15 @@ import { useAuth } from '../../auth/useAuth'
  * - Authenticated but not admin → redirect to /dashboard
  * - Authenticated admin → renders children
  *
- * Renders null while the redirect is in-flight so nothing flashes.
+ * Holds the admin page until session restoration settles, then redirects any
+ * unauthenticated or non-admin user without mounting protected content.
  */
 export default function AdminRoute({ children }) {
-  const { isLoggedIn, isAdmin } = useAuth()
-  const navigate = useNavigate()
+  const auth = useAuth()
 
-  useEffect(() => {
-    if (!isLoggedIn) {
-      navigate('/login', { replace: true })
-    } else if (!isAdmin) {
-      navigate('/dashboard', { replace: true })
-    }
-  }, [isLoggedIn, isAdmin, navigate])
+  if (auth.authStatus === AUTH_STATUS.INITIALIZING || auth.authStatus === AUTH_STATUS.AUTHENTICATING) return null
+  if (!isProtectedRouteReady(auth)) return <Navigate to="/login" replace />
+  if (!auth.isAdmin) return <Navigate to="/dashboard" replace />
 
-  if (!isLoggedIn || !isAdmin) return null
   return children
 }

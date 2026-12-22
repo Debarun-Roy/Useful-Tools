@@ -1,68 +1,90 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useReducer, useRef, useState } from 'react'
 import { AuthContext } from './AuthContextStore'
-import { setCsrfToken, clearCsrfToken } from '../api/apiClient'
-import { fetchCsrfToken, validateSession } from '../api/apiClient'
+import { advanceAuthEpoch, clearCsrfToken, currentAuthEpoch, fetchCsrfToken, setCsrfToken, setUnauthorizedHandler, validateSession } from '../api/apiClient'
 import { expireDraft, clearDraft, loginDraft } from '../pages/EmoteUtilsPage/draftMemory'
+import { authReducer, initialAuthState, isProtectedRouteReady, restoreSession, shouldExpireSession, singleFlight } from './authLifecycle'
 
-const CSRF_STORAGE_KEY = '_ut_xsrf'
 const ROLE_STORAGE_KEY = '_ut_role'
 
 export function AuthProvider({ children }) {
-  const [username, setUsername] = useState(() => localStorage.getItem('username') || null)
-  const [role,     setRole]     = useState(() => localStorage.getItem(ROLE_STORAGE_KEY) || null)
+  const [authState, reactDispatch] = useReducer(authReducer, { ...initialAuthState, epoch: currentAuthEpoch() })
+  const authStateRef = useRef(authState)
+  const authEpochRef = useRef(currentAuthEpoch())
+  const restorePromiseRef = useRef(null)
   const [authNotice, setAuthNotice] = useState(null)
+
+  function dispatch(action) {
+    authStateRef.current = authReducer(authStateRef.current, action)
+    reactDispatch(action)
+  }
+
+  function clearStoredIdentity() {
+    localStorage.removeItem('username')
+    localStorage.removeItem(ROLE_STORAGE_KEY)
+    clearCsrfToken()
+  }
 
   // ── Unauthorized handler ─────────────────────────────────────────────────
   useEffect(() => {
-    const handler = ({ path }) => {
+    const handler = ({ path, authEpoch: requestEpoch }) => {
+      if (!shouldExpireSession({
+        state: authStateRef.current,
+        requestEpoch,
+        currentEpoch: authEpochRef.current,
+        path,
+      })) return
+
+      const epoch = advanceAuthEpoch()
+      authEpochRef.current = epoch
+      dispatch({ type: 'SESSION_EXPIRED', requestEpoch, epoch })
       expireDraft()
       setAuthNotice(
-        path?.includes('/auth/')
-          ? null
-          : 'Your session has expired. Please sign in again.'
+        'Your session has expired. Please sign in again.'
       )
-      setUsername(null)
-      setRole(null)
-      localStorage.removeItem('username')
-      localStorage.removeItem(ROLE_STORAGE_KEY)
-      clearCsrfToken()
+      clearStoredIdentity()
     }
-    import('../api/apiClient').then(({ setUnauthorizedHandler }) => {
-      setUnauthorizedHandler(handler)
-    })
-    return () => {
-      import('../api/apiClient').then(({ setUnauthorizedHandler }) => {
-        setUnauthorizedHandler(null)
-      })
-    }
+    setUnauthorizedHandler(handler)
+    return () => setUnauthorizedHandler(null)
   }, [])
 
-  // ── Restore CSRF token on page reload ───────────────────────────────────
+  // ── Revalidate persisted identity before rendering protected routes ──────
   useEffect(() => {
     const storedUsername = localStorage.getItem('username')
-    if (!storedUsername) return
+    const epoch = authEpochRef.current
+    let active = true
 
-    try {
-      const stored = sessionStorage.getItem(CSRF_STORAGE_KEY)
-      if (stored) {
-        setCsrfToken(stored)
-        return
+    if (!storedUsername) {
+      dispatch({ type: 'SESSION_RESTORE_FAILED', epoch })
+      return () => { active = false }
+    }
+
+    singleFlight(restorePromiseRef, () => restoreSession({
+      storedUsername,
+      validateSession,
+      fetchCsrfToken,
+    })).then(result => {
+      if (!active || epoch !== authEpochRef.current) return
+      if (result.authenticated) {
+        setCsrfToken(result.csrfToken)
+        localStorage.setItem('username', result.username)
+        localStorage.setItem(ROLE_STORAGE_KEY, result.role)
+        dispatch({ type: 'SESSION_RESTORED', epoch, username: result.username, role: result.role })
+        setAuthNotice(null)
+      } else {
+        expireDraft()
+        clearStoredIdentity()
+        dispatch({ type: 'SESSION_RESTORE_FAILED', epoch })
+        if (result.expired) setAuthNotice('Your session has expired. Please sign in again.')
       }
-    } catch { /* storage blocked */ }
+    }).catch(() => {
+      if (!active || epoch !== authEpochRef.current) return
+      expireDraft()
+      clearStoredIdentity()
+      dispatch({ type: 'SESSION_RESTORE_FAILED', epoch })
+      setAuthNotice('Unable to verify your saved session. Please sign in again.')
+    })
 
-    validateSession()
-      .then(({ status, data }) => {
-        if (status === 401) return
-        if (data?.success && data.data?.authenticated) {
-          return fetchCsrfToken()
-        }
-      })
-      .then(({ data } = {}) => {
-        if (data?.success && data.data?.csrfToken) {
-          setCsrfToken(data.data.csrfToken)
-        }
-      })
-      .catch(() => { /* network error — tolerated */ })
+    return () => { active = false }
   }, [])
 
   // ── Login / logout ────────────────────────────────────────────────────────
@@ -75,23 +97,37 @@ export function AuthProvider({ children }) {
    */
   function login(name, token, userRole) {
     const resolvedRole = userRole || 'user'
+    const epoch = authEpochRef.current
     loginDraft(JSON.stringify([name, resolvedRole]))
-    setUsername(name)
-    setRole(resolvedRole)
     localStorage.setItem('username', name)
     localStorage.setItem(ROLE_STORAGE_KEY, resolvedRole)
     if (token) setCsrfToken(token)
+    dispatch({ type: 'AUTHENTICATION_SUCCEEDED', epoch, username: name, role: resolvedRole })
     clearAuthNotice()
   }
 
-  function logout() {
+  function beginAuthentication() {
+    const epoch = advanceAuthEpoch()
+    authEpochRef.current = epoch
+    clearStoredIdentity()
     clearDraft()
-    setUsername(null)
-    setRole(null)
-    localStorage.removeItem('username')
-    localStorage.removeItem(ROLE_STORAGE_KEY)
-    clearCsrfToken()
+    setAuthNotice(null)
+    dispatch({ type: 'AUTHENTICATION_STARTED', epoch })
+  }
+
+  function failAuthentication() {
+    const epoch = authEpochRef.current
+    clearStoredIdentity()
+    dispatch({ type: 'AUTHENTICATION_FAILED', epoch })
+  }
+
+  function logout() {
+    const epoch = advanceAuthEpoch()
+    authEpochRef.current = epoch
+    clearDraft()
+    clearStoredIdentity()
     clearAuthNotice()
+    dispatch({ type: 'LOGGED_OUT', epoch })
   }
 
   function clearAuthNotice() {
@@ -100,14 +136,17 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider value={{
-      username,
-      role,
-      isLoggedIn: username !== null,
-      isAdmin:    role === 'admin',
-      isGuest:    username === 'Guest User',
+      username: authState.username,
+      role: authState.role,
+      authStatus: authState.status,
+      isLoggedIn: isProtectedRouteReady(authState),
+      isAdmin:    authState.role === 'admin',
+      isGuest:    authState.username === 'Guest User',
       authNotice,
       clearAuthNotice,
       login,
+      beginAuthentication,
+      failAuthentication,
       logout,
     }}>
       {children}

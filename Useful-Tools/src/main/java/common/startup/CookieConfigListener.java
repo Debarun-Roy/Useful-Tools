@@ -52,7 +52,7 @@ public class CookieConfigListener implements ServletContextListener {
                 sessionCookieConfig.setHttpOnly(true);
                 System.out.println("[CookieConfigListener] Set SessionCookieConfig.HttpOnly = true");
             }
-            
+            sessionCookieConfig.setPath("/");
             sessionCookieConfig.setAttribute("SameSite", "None");
             
             System.out.println("[CookieConfigListener] Updated SessionCookieConfig:");

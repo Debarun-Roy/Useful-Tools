@@ -67,56 +67,25 @@ public class SameSiteFilter implements Filter {
     private static class SameSiteCookieWrapper extends HttpServletResponseWrapper {
         
         private static final String SAMESITE_NONE = "; SameSite=None";
-        private boolean jsessionidHandled = false;
 
         public SameSiteCookieWrapper(HttpServletResponse response) {
             super(response);
         }
 
         /**
-         * Override sendError to catch JSESSIONID additions
-         */
-        @Override
-        public void sendError(int sc) throws IOException {
-            super.sendError(sc);
-        }
-
-        /**
-         * Override sendError with message
-         */
-        @Override
-        public void sendError(int sc, String msg) throws IOException {
-            super.sendError(sc, msg);
-        }
-
-        /**
-         * Override sendRedirect to catch potential cookie additions
-         */
-        @Override
-        public void sendRedirect(String location) throws IOException {
-            super.sendRedirect(location);
-        }
-
-        /**
-         * Intercept addCookie() to add SameSite=None
+         * Add SameSite attributes to application cookies.
          */
         @Override
         public void addCookie(Cookie cookie) {
-            
-            // CRITICAL: Detect duplicate JSESSIONID
-            if ("JSESSIONID".equals(cookie.getName())) {
-                if (jsessionidHandled) {
-                    return; // Don't add this duplicate!
-                } else {
-                    jsessionidHandled = true;
-                }
+            // Tomcat's session cookie is configured by CookieConfigListener.
+            if ("JSESSIONID".equalsIgnoreCase(cookie.getName())) {
+                super.addCookie(cookie);
+                return;
             }
-            
-            // Add SameSite=None to all cookies
+
+            // Application cookies use the profile's cross-site policy.
             cookie.setAttribute("SameSite", common.AppConfig.isLocal() ? "Lax" : "None");
             cookie.setSecure(!common.AppConfig.isLocal());
-            
-            
             super.addCookie(cookie);
         }
 
@@ -126,17 +95,11 @@ public class SameSiteFilter implements Filter {
         @Override
         public void addHeader(String name, String value) {
             if ("Set-Cookie".equalsIgnoreCase(name)) {
-                
-                // Check for duplicate JSESSIONID via header
-                if (value.contains("JSESSIONID=")) {
-                    if (jsessionidHandled) {
-                        return; // Don't add this header!
-                    }
-                    jsessionidHandled = true;
+                if (isSessionCookieHeader(value)) {
+                    super.addHeader(name, value);
+                    return;
                 }
-                
                 value = enhanceSetCookieHeader(value);
-                
             }
             super.addHeader(name, value);
         }
@@ -147,15 +110,10 @@ public class SameSiteFilter implements Filter {
         @Override
         public void setHeader(String name, String value) {
             if ("Set-Cookie".equalsIgnoreCase(name)) {
-                
-                // Check for duplicate JSESSIONID via header
-                if (value.contains("JSESSIONID=")) {
-                    if (jsessionidHandled) {
-                        return; // Don't set this header!
-                    }
-                    jsessionidHandled = true;
+                if (isSessionCookieHeader(value)) {
+                    super.setHeader(name, value);
+                    return;
                 }
-                
                 value = enhanceSetCookieHeader(value);
             }
             super.setHeader(name, value);
@@ -164,7 +122,7 @@ public class SameSiteFilter implements Filter {
 
 
         /**
-         * Add SameSite=None to Set-Cookie header if missing
+         * Add SameSite to application Set-Cookie headers if missing.
          */
         private String enhanceSetCookieHeader(String cookieValue) {
             if (cookieValue != null && common.AppConfig.isLocal()) {
@@ -174,6 +132,10 @@ public class SameSiteFilter implements Filter {
                 return cookieValue;
             }
             return cookieValue + SAMESITE_NONE;
+        }
+
+        private boolean isSessionCookieHeader(String value) {
+            return value != null && value.regionMatches(true, 0, "JSESSIONID=", 0, "JSESSIONID=".length());
         }
     }
 }

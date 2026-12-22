@@ -1,5 +1,6 @@
 # Root Railway/Docker context: retain source, contracts and build manifests.
 .git
+.github
 .local
 .b0
 .b1
@@ -16,13 +17,30 @@
 **/.venv
 **/__pycache__
 **/.pytest_cache
+**/.idea
+**/.vscode
+**/.settings
+**/.metadata
+**/*.iml
+**/.DS_Store
+**/Thumbs.db
+**/desktop.ini
 **/.env
 **/.env.*
 **/*.log
+**/*.tmp
+**/*.temp
 **/*.db
 **/*.sqlite
 **/*.sqlite3
 **/.codex-logs
+**/.cache
+**/.vite
+**/coverage
+**/test-output
+**/test-results
+**/playwright-report
+**/blob-report
 Useful-Tools/usefultools_dump.sql
 Deba__exe_recovery_code.txt
 railway_ssh.txt

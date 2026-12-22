@@ -13,7 +13,8 @@ test('late export completion cannot trigger a download after an edit or newer re
 test('binary API success, structured JSON error, non-JSON failure, raw duplicate keys and CSRF', async () => {
   const source = (await readFile(new URL('../src/api/apiClient.js', import.meta.url), 'utf8'))
     .replace("'./apiBase'", JSON.stringify(new URL('../src/api/apiBase.js', import.meta.url).href))
-    .replace('import.meta.env.VITE_API_BASE', "'/api'")
+    .replaceAll('import.meta.env.VITE_API_BASE_STAGING', 'undefined')
+    .replaceAll('import.meta.env.VITE_API_BASE', "'/api'")
   const api = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`)
   const original = globalThis.fetch; const calls = []; const blob = new Blob(['zip'])
   let response = { ok: true, status: 200, headers: new Headers({ 'Content-Type': 'application/zip' }), blob: async () => blob }

@@ -33,6 +33,12 @@ public class CorsFilter implements Filter {
 
 	private Set<String> allowedOrigins = new LinkedHashSet<>(DEFAULT_ALLOWED_ORIGINS);
 
+    public CorsFilter() { }
+
+    CorsFilter(Set<String> allowedOrigins) {
+        this.allowedOrigins = new LinkedHashSet<>(allowedOrigins);
+    }
+
     @Override
     public void init(FilterConfig fc) throws ServletException {
         allowedOrigins = AppConfig.getCsvSet("cors_allowed_origins", DEFAULT_ALLOWED_ORIGINS);
@@ -48,6 +54,8 @@ public class CorsFilter implements Filter {
         HttpServletResponse response = (HttpServletResponse) servletResponse;
 
         String origin = request.getHeader("Origin");
+
+        if (origin != null) response.addHeader("Vary", "Origin");
 
         if (origin != null && allowedOrigins.contains(origin)) {
             response.setHeader("Access-Control-Allow-Origin",      origin);

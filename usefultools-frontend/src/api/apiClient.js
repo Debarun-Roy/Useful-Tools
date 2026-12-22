@@ -44,7 +44,16 @@ const BASE = resolveApiBase(
 )
 
 let unauthorizedHandler = null
-let unauthorizedHandled = false
+let authEpoch = 0
+
+export function currentAuthEpoch() {
+  return authEpoch
+}
+
+export function advanceAuthEpoch() {
+  authEpoch += 1
+  return authEpoch
+}
 
 
 // ─────────────────────────────────────────────────────────────
@@ -107,7 +116,6 @@ function getCsrfToken() {
 
 export function setUnauthorizedHandler(handler) {
   unauthorizedHandler = handler
-  unauthorizedHandled = false
 }
 
 export function registerUnauthorizedHandler(handler) {
@@ -116,7 +124,6 @@ export function registerUnauthorizedHandler(handler) {
   return () => {
     if (unauthorizedHandler === handler) {
       unauthorizedHandler = null
-      unauthorizedHandled = false
     }
   }
 }
@@ -139,8 +146,10 @@ async function parseResponseBody(response) {
 
 export async function request(
   path,
-  { method = 'GET', body = null, isForm = false, isJson = false, signal, jsonText = null, binary = false } = {}
+  { method = 'GET', body = null, isForm = false, isJson = false, signal, jsonText = null, binary = false, suppressUnauthorized = false } = {}
 ) {
+
+  const requestEpoch = authEpoch
 
   const headers = {}
 
@@ -187,15 +196,9 @@ export async function request(
   if (
     response.status === 401 &&
     unauthorizedHandler &&
-    !unauthorizedHandled &&
-    path !== '/auth/login' &&
-    path !== '/auth/register'
+    !suppressUnauthorized
   ) {
-    unauthorizedHandled = true
-    unauthorizedHandler({ path, status: 401, data })
-  }
-  else if (response.status !== 401) {
-    unauthorizedHandled = false
+    unauthorizedHandler({ path, status: 401, data, authEpoch: requestEpoch })
   }
 
   return { status: response.status, data, retryAfter: response.headers.get('Retry-After') }
@@ -266,10 +269,10 @@ export const logoutUser =
   () => request('/auth/logout', { method: 'POST' })
 
 export const fetchCsrfToken =
-  () => request('/auth/csrf-token')
+  ({ suppressUnauthorized = false } = {}) => request('/auth/csrf-token', { suppressUnauthorized })
 
 export const validateSession =
-  () => request('/auth/session-status')
+  () => request('/auth/session-status', { suppressUnauthorized: true })
 
 
 // ─────────────────────────────────────────────────────────────

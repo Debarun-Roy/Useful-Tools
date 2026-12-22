@@ -33,7 +33,7 @@ export default function LoginPage() {
   const [error,    setError]    = useState('')
   const [loading,  setLoading]  = useState(false)
 
-  const { login, authNotice, clearAuthNotice } = useAuth()
+  const { login, beginAuthentication, failAuthentication, authNotice, clearAuthNotice } = useAuth()
   const { executeRecaptcha } = useGoogleReCaptcha()
   const navigate = useNavigate()
 
@@ -57,9 +57,12 @@ export default function LoginPage() {
 
     setLoading(true)
     setError('')
+    let authenticationStarted = false
 
     try {
       const recaptchaToken = await executeRecaptcha('login')
+      beginAuthentication()
+      authenticationStarted = true
       const { data } = await loginUser(username.trim(), password, recaptchaToken)
 
       if (data.success) {
@@ -69,11 +72,15 @@ export default function LoginPage() {
         // token must come via the response body instead.
         // Role lives inside the data envelope (data.data.role) — Sprint 17.
         login(data.data.username, data.data.csrfToken, data.data.role)
+        authenticationStarted = false
         navigate('/dashboard')
       } else {
+        failAuthentication()
+        authenticationStarted = false
         setError(getErrorMessage(data.errorCode, data.error))
       }
     } catch {
+      if (authenticationStarted) failAuthentication()
       setError('Could not reach the server. Please check that Tomcat is running.')
     } finally {
       setLoading(false)
@@ -83,19 +90,26 @@ export default function LoginPage() {
   async function handleGuestLogin() {
     setLoading(true)
     setError('')
+    let authenticationStarted = false
 
     try {
+      beginAuthentication()
+      authenticationStarted = true
       const { data } = await loginAsGuest()
 
       if (data.success) {
         // Guest login returns the same format as regular login:
         // username (guest_<UUID>) and csrfToken. Role is inside data.data.
         login(data.data.username, data.data.csrfToken, data.data.role || 'guest')
+        authenticationStarted = false
         navigate('/dashboard')
       } else {
+        failAuthentication()
+        authenticationStarted = false
         setError(data.error || 'Failed to start guest session.')
       }
     } catch {
+      if (authenticationStarted) failAuthentication()
       setError('Could not reach the server. Please check that Tomcat is running.')
     } finally {
       setLoading(false)
