@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-
 import { normalizeApiBase, resolveApiBase } from '../src/api/apiBase.js'
 
 async function run(name, fn) {
@@ -49,7 +47,7 @@ await run('cross-origin api base is rejected in production-like browser context'
   delete globalThis.window
 })
 
-await run('explicit staging api base takes precedence and allows HTTPS cross-origin', () => {
+await run('Vercel staging build uses same-origin proxy while local development can use direct staging API', () => {
   globalThis.window = {
     location: {
       origin: 'https://usefultools-deba.vercel.app',
@@ -59,12 +57,20 @@ await run('explicit staging api base takes precedence and allows HTTPS cross-ori
   assert.equal(
     resolveApiBase(
       'https://useful-tools-production-2d71.up.railway.app/api',
-      'https://useful-tools-staging-deba.app/api/'
+      'https://talented-acceptance-staging.up.railway.app/api/',
+      true,
     ),
-    'https://useful-tools-staging-deba.app/api'
+    '/api'
   )
   assert.equal(
-    resolveApiBase('/api', 'http://staging.invalid/api'),
+    resolveApiBase(
+      'https://useful-tools-production-2d71.up.railway.app/api',
+      'https://talented-acceptance-staging.up.railway.app/api/',
+    ),
+    'https://talented-acceptance-staging.up.railway.app/api'
+  )
+  assert.equal(
+    resolveApiBase('/api', 'http://staging.invalid/api', true),
     '/api'
   )
 
@@ -86,19 +92,27 @@ await run('local development rejects cross-origin bases and uses its proxy path'
   delete globalThis.window
 })
 
-await run('vercel.json keeps api proxy ahead of spa fallback', async () => {
-  const raw = await readFile(new URL('../vercel.json', import.meta.url), 'utf8')
-  const config = JSON.parse(raw)
+await run('Vercel proxy selects staging only from the staging project environment', async () => {
+  const { createVercelConfig } = await import('../vercel.mjs')
+  const staging = createVercelConfig({ VITE_API_BASE_STAGING: 'https://talented-acceptance-staging.up.railway.app/api/' })
+  const production = createVercelConfig({ VITE_API_BASE: 'https://should-not-override-production.example/api' })
 
-  assert.ok(Array.isArray(config.rewrites))
-  assert.deepEqual(config.rewrites[0], {
+  assert.deepEqual(staging.rewrites[0], {
+    source: '/api/:path*',
+    destination: 'https://talented-acceptance-staging.up.railway.app/api/:path*',
+  })
+  assert.deepEqual(production.rewrites[0], {
     source: '/api/:path*',
     destination: 'https://useful-tools-production-2d71.up.railway.app/api/:path*',
   })
-  assert.deepEqual(config.rewrites[1], {
+  assert.deepEqual(staging.rewrites[1], {
     source: '/:path*',
     destination: '/index.html',
   })
+  assert.throws(
+    () => createVercelConfig({ VITE_API_BASE_STAGING: 'http://staging.invalid/api' }),
+    /HTTPS API base ending in \/api/,
+  )
 })
 
 const { checkEmoteQuery } = await import('./emote-query.mjs')

@@ -51,6 +51,10 @@ export function getGuestLoginIdentity(body) {
   return { username: guest.username, csrfToken: guest.csrfToken, role: 'guest' }
 }
 
+export function shouldShowExpiredSessionNotice({ expired, hasPersistedIdentity }) {
+  return Boolean(expired && hasPersistedIdentity)
+}
+
 const EXPECTED_AUTH_401_PATHS = new Set([
   '/auth/login',
   '/auth/login-guest',

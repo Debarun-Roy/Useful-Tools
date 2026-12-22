@@ -8,6 +8,7 @@ import {
   isProtectedRouteReady,
   restoreSession,
   shouldExpireSession,
+  shouldShowExpiredSessionNotice,
   singleFlight,
 } from '../src/auth/authLifecycle.js'
 
@@ -28,6 +29,7 @@ async function loadApiClient() {
     .replace("'./apiBase'", JSON.stringify(apiBaseUrl))
     .replaceAll('import.meta.env.VITE_API_BASE_STAGING', 'undefined')
     .replaceAll('import.meta.env.VITE_API_BASE', 'undefined')
+    .replaceAll('import.meta.env.PROD', 'false')
   return import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`)
 }
 
@@ -42,6 +44,9 @@ export async function runAuthLifecycleTests() {
   })
   assert.equal(empty.authenticated, false)
   assert.equal(validationCalls, 1, 'The backend session, not local storage, decides whether a user is authenticated')
+  assert.equal(shouldShowExpiredSessionNotice({ expired: true, hasPersistedIdentity: false }), false)
+  assert.equal(shouldShowExpiredSessionNotice({ expired: true, hasPersistedIdentity: true }), true)
+  assert.equal(shouldShowExpiredSessionNotice({ expired: false, hasPersistedIdentity: true }), false)
 
   const guestBody = { success: true, data: { username: 'Guest User', csrfToken: 'synthetic-csrf-token', isGuest: true, role: 'guest' } }
   assert.deepEqual(getGuestLoginIdentity(guestBody), {

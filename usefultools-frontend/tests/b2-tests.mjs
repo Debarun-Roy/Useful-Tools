@@ -15,6 +15,7 @@ test('binary API success, structured JSON error, non-JSON failure, raw duplicate
     .replace("'./apiBase'", JSON.stringify(new URL('../src/api/apiBase.js', import.meta.url).href))
     .replaceAll('import.meta.env.VITE_API_BASE_STAGING', 'undefined')
     .replaceAll('import.meta.env.VITE_API_BASE', "'/api'")
+    .replaceAll('import.meta.env.PROD', 'false')
   const api = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`)
   const original = globalThis.fetch; const calls = []; const blob = new Blob(['zip'])
   let response = { ok: true, status: 200, headers: new Headers({ 'Content-Type': 'application/zip' }), blob: async () => blob }

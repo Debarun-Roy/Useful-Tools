@@ -2,7 +2,7 @@ import { useEffect, useReducer, useRef, useState } from 'react'
 import { AuthContext } from './AuthContextStore'
 import { advanceAuthEpoch, clearCsrfToken, currentAuthEpoch, fetchCsrfToken, setCsrfToken, setUnauthorizedHandler, validateSession } from '../api/apiClient'
 import { expireDraft, clearDraft, loginDraft } from '../pages/EmoteUtilsPage/draftMemory'
-import { authReducer, initialAuthState, isProtectedRouteReady, restoreSession, shouldExpireSession, singleFlight } from './authLifecycle'
+import { authReducer, initialAuthState, isProtectedRouteReady, restoreSession, shouldExpireSession, shouldShowExpiredSessionNotice, singleFlight } from './authLifecycle'
 
 const ROLE_STORAGE_KEY = '_ut_role'
 
@@ -60,6 +60,8 @@ export function AuthProvider({ children }) {
   // ── Revalidate persisted identity before rendering protected routes ──────
   useEffect(() => {
     const epoch = authEpochRef.current
+    let hasPersistedIdentity = false
+    try { hasPersistedIdentity = Boolean(localStorage.getItem('username')) } catch { /* Storage may be unavailable. */ }
     let active = true
 
     singleFlight(restorePromiseRef, () => restoreSession({
@@ -69,22 +71,24 @@ export function AuthProvider({ children }) {
       if (!active || epoch !== authEpochRef.current) return
       if (result.authenticated) {
         setCsrfToken(result.csrfToken)
-        localStorage.setItem('username', result.username)
-        localStorage.setItem(ROLE_STORAGE_KEY, result.role)
+        storeIdentity(result.username, result.role)
         dispatch({ type: 'SESSION_RESTORED', epoch, username: result.username, role: result.role })
         setAuthNotice(null)
       } else {
         expireDraft()
         clearStoredIdentity()
         dispatch({ type: 'SESSION_RESTORE_FAILED', epoch })
-        if (result.expired) setAuthNotice('Your session has expired. Please sign in again.')
+        setAuthNotice(shouldShowExpiredSessionNotice({
+          expired: result.expired,
+          hasPersistedIdentity,
+        }) ? 'Your session has expired. Please sign in again.' : null)
       }
     }).catch(() => {
       if (!active || epoch !== authEpochRef.current) return
       expireDraft()
       clearStoredIdentity()
       dispatch({ type: 'SESSION_RESTORE_FAILED', epoch })
-      setAuthNotice('Unable to verify your saved session. Please sign in again.')
+      setAuthNotice(hasPersistedIdentity ? 'Unable to verify your saved session. Please sign in again.' : null)
     })
 
     return () => { active = false }

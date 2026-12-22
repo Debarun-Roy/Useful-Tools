@@ -37,9 +37,9 @@ export function normalizeApiBase(value, { allowCrossOrigin = false } = {}) {
     return normalized
   }
 
-  // A separately hosted staging frontend must be able to call its Railway
-  // backend directly. Keep the legacy VITE_API_BASE same-origin guard intact;
-  // only the explicitly named staging setting opts into cross-origin requests.
+  // Local staging development can call Railway directly. A Vercel production
+  // build uses the project-scoped staging rewrite so its session cookie is
+  // first-party to the browser.
   if (allowCrossOrigin) {
     try {
       if (new URL(normalized).protocol === 'https:') return normalized
@@ -54,8 +54,9 @@ export function normalizeApiBase(value, { allowCrossOrigin = false } = {}) {
   return '/api'
 }
 
-export function resolveApiBase(envValue, stagingEnvValue) {
+export function resolveApiBase(envValue, stagingEnvValue, useStagingProxy = false) {
   if (stagingEnvValue && stagingEnvValue.trim()) {
+    if (useStagingProxy) return '/api'
     return normalizeApiBase(stagingEnvValue, { allowCrossOrigin: true })
   }
   return normalizeApiBase(envValue)

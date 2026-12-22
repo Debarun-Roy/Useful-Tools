@@ -58,7 +58,7 @@ async function installRoutes(page, { guestLoginSucceeds }) {
     const url = new URL(request.url())
     const pathName = url.pathname.replace(/^\/api/, '')
     const cookie = request.headers().cookie || ''
-    requests.push({ path: pathName, method: request.method(), cookie })
+    requests.push({ origin: url.origin, path: pathName, method: request.method(), cookie })
 
     if (pathName === '/auth/login-guest') {
       if (!guestLoginSucceeds) {
@@ -117,6 +117,7 @@ try {
   const requests = await installRoutes(page, { guestLoginSucceeds: true })
 
   await page.goto(`${origin}/login`, { waitUntil: 'networkidle' })
+  assert.equal((await page.locator('#root').innerText()).includes('Your session has expired'), false, 'A first-time unauthenticated visitor should not see an expiry notice')
   await page.getByRole('button', { name: 'Continue as Guest' }).click()
   await page.waitForURL(url => url.pathname === '/dashboard')
   try {
@@ -134,6 +135,7 @@ try {
   assert.equal(dashboardNavigations.length, 1, 'A successful guest login should navigate once')
   assert.equal(await page.getByRole('button', { name: 'Continue as Guest' }).count(), 0, 'Login should no longer be rendered')
   assert.equal(await page.evaluate(() => localStorage.getItem('username')), null, 'Auth works when local identity storage is unavailable')
+  assert.ok(requests.every(request => request.origin === origin), 'API calls should stay on the frontend origin')
   const dashboardRequest = requests.find(request => request.path === '/tools/status')
   assert.ok(dashboardRequest, 'Dashboard initialization should request tool status')
   assert.match(dashboardRequest.cookie, /JSESSIONID=synthetic-guest-session/, 'Dashboard request reuses the guest session cookie')
@@ -153,6 +155,7 @@ try {
   await normalPage.waitForURL(url => url.pathname === '/dashboard')
   await normalPage.getByText('Guest User', { exact: false }).first().waitFor()
   assert.equal(await normalPage.evaluate(() => localStorage.getItem('username')), 'Guest User')
+  assert.ok(normalRequests.every(request => request.origin === origin), 'Staging proxy calls should stay on the frontend origin')
   assert.ok(normalRequests.some(request => request.path === '/tools/status' && request.cookie.includes('JSESSIONID=synthetic-guest-session')))
 
   await normalPage.goto(`${origin}/admin`, { waitUntil: 'networkidle' })
@@ -167,9 +170,17 @@ try {
   assert.equal(new URL(failedPage.url()).pathname, '/login')
   assert.equal(await failedPage.getByRole('button', { name: 'Continue as Guest' }).count(), 1)
   assert.equal(failedRequests.some(request => request.path === '/tools/status'), false, 'Failed login must not initialize dashboard APIs')
+  const expiredContext = await browser.newContext()
+  await expiredContext.addInitScript(() => localStorage.setItem('username', 'previous-session-user'))
+  const expiredPage = await expiredContext.newPage()
+  await installRoutes(expiredPage, { guestLoginSucceeds: false })
+  await expiredPage.goto(`${origin}/login`, { waitUntil: 'networkidle' })
+  await expiredPage.getByText('Your session has expired. Please sign in again.', { exact: true }).waitFor()
+  await expiredContext.close()
+
   assert.deepEqual(errors, [])
 
-  console.log('PASS browser guest flow: response validation, storage-failure tolerance, single dashboard navigation, credentialed initialization, refresh restoration, failed-login handling')
+  console.log('PASS browser guest flow: first-visit and expired-session distinction, response validation, storage-failure tolerance, dashboard navigation, credentialed initialization, refresh restoration, failed-login handling')
 } finally {
   if (browser) await browser.close()
   await new Promise(resolve => server.close(resolve))

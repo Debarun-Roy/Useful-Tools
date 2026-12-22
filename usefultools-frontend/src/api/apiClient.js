@@ -40,7 +40,8 @@ import { resolveApiBase } from './apiBase'
 
 const BASE = resolveApiBase(
   import.meta.env.VITE_API_BASE,
-  import.meta.env.VITE_API_BASE_STAGING
+  import.meta.env.VITE_API_BASE_STAGING,
+  import.meta.env.PROD
 )
 
 let unauthorizedHandler = null
