@@ -1,6 +1,6 @@
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
-import { AUTH_STATUS, isProtectedRouteReady } from '../../auth/authLifecycle'
+import { AUTH_STATUS } from '../../auth/authLifecycle'
 
 /**
  * AdminRoute — Sprint 17 RBAC.
@@ -18,7 +18,7 @@ export default function AdminRoute({ children }) {
   const auth = useAuth()
 
   if (auth.authStatus === AUTH_STATUS.INITIALIZING || auth.authStatus === AUTH_STATUS.AUTHENTICATING) return null
-  if (!isProtectedRouteReady(auth)) return <Navigate to="/login" replace />
+  if (!auth.isLoggedIn) return <Navigate to="/login" replace />
   if (!auth.isAdmin) return <Navigate to="/dashboard" replace />
 
   return children

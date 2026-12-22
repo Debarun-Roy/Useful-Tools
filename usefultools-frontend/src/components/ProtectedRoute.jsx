@@ -1,6 +1,6 @@
 import { Navigate } from 'react-router-dom'
 import { useAuth }   from '../auth/useAuth'
-import { AUTH_STATUS, isProtectedRouteReady } from '../auth/authLifecycle'
+import { AUTH_STATUS } from '../auth/authLifecycle'
 
 /**
  * ProtectedRoute — a guard that blocks unauthenticated access to a route.
@@ -34,7 +34,7 @@ export default function ProtectedRoute({ children }) {
     return <div role="status" aria-live="polite">Checking session…</div>
   }
 
-  if (!isProtectedRouteReady(auth)) {
+  if (!auth.isLoggedIn) {
     return <Navigate to="/login" replace />
   }
 

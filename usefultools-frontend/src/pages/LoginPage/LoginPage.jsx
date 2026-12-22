@@ -3,6 +3,7 @@ import { useNavigate, Link }   from 'react-router-dom'
 import { useGoogleReCaptcha } from 'react-google-recaptcha-v3'
 import { loginUser, loginAsGuest } from '../../api/apiClient'
 import { useAuth }             from '../../auth/useAuth'
+import { getGuestLoginIdentity } from '../../auth/authLifecycle'
 import AuthLayout              from '../../components/AuthLayout/AuthLayout'
 import styles                  from './LoginPage.module.css'
 
@@ -91,16 +92,17 @@ export default function LoginPage() {
     setLoading(true)
     setError('')
     let authenticationStarted = false
+    let responseReceived = false
 
     try {
       beginAuthentication()
       authenticationStarted = true
       const { data } = await loginAsGuest()
+      responseReceived = true
+      const guest = getGuestLoginIdentity(data)
 
-      if (data.success) {
-        // Guest login returns the same format as regular login:
-        // username (guest_<UUID>) and csrfToken. Role is inside data.data.
-        login(data.data.username, data.data.csrfToken, data.data.role || 'guest')
+      if (guest) {
+        login(guest.username, guest.csrfToken, guest.role)
         authenticationStarted = false
         navigate('/dashboard')
       } else {
@@ -110,7 +112,9 @@ export default function LoginPage() {
       }
     } catch {
       if (authenticationStarted) failAuthentication()
-      setError('Could not reach the server. Please check that Tomcat is running.')
+      setError(responseReceived
+        ? 'Guest login succeeded, but the application could not finish opening your session. Please try again.'
+        : 'Could not reach the server. Please check that Tomcat is running.')
     } finally {
       setLoading(false)
     }

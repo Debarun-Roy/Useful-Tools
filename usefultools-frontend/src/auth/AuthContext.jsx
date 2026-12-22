@@ -19,9 +19,19 @@ export function AuthProvider({ children }) {
   }
 
   function clearStoredIdentity() {
-    localStorage.removeItem('username')
-    localStorage.removeItem(ROLE_STORAGE_KEY)
+    try { localStorage.removeItem('username') } catch { /* Storage may be unavailable. */ }
+    try { localStorage.removeItem(ROLE_STORAGE_KEY) } catch { /* Storage may be unavailable. */ }
     clearCsrfToken()
+  }
+
+  function storeIdentity(name, userRole) {
+    try {
+      localStorage.setItem('username', name)
+      localStorage.setItem(ROLE_STORAGE_KEY, userRole)
+    } catch {
+      // The backend session and in-memory auth state remain authoritative.
+      // Session restoration validates the server session on every app load.
+    }
   }
 
   // ── Unauthorized handler ─────────────────────────────────────────────────
@@ -49,17 +59,10 @@ export function AuthProvider({ children }) {
 
   // ── Revalidate persisted identity before rendering protected routes ──────
   useEffect(() => {
-    const storedUsername = localStorage.getItem('username')
     const epoch = authEpochRef.current
     let active = true
 
-    if (!storedUsername) {
-      dispatch({ type: 'SESSION_RESTORE_FAILED', epoch })
-      return () => { active = false }
-    }
-
     singleFlight(restorePromiseRef, () => restoreSession({
-      storedUsername,
       validateSession,
       fetchCsrfToken,
     })).then(result => {
@@ -99,8 +102,7 @@ export function AuthProvider({ children }) {
     const resolvedRole = userRole || 'user'
     const epoch = authEpochRef.current
     loginDraft(JSON.stringify([name, resolvedRole]))
-    localStorage.setItem('username', name)
-    localStorage.setItem(ROLE_STORAGE_KEY, resolvedRole)
+    storeIdentity(name, resolvedRole)
     if (token) setCsrfToken(token)
     dispatch({ type: 'AUTHENTICATION_SUCCEEDED', epoch, username: name, role: resolvedRole })
     clearAuthNotice()
@@ -141,7 +143,7 @@ export function AuthProvider({ children }) {
       authStatus: authState.status,
       isLoggedIn: isProtectedRouteReady(authState),
       isAdmin:    authState.role === 'admin',
-      isGuest:    authState.username === 'Guest User',
+      isGuest:    authState.role === 'guest',
       authNotice,
       clearAuthNotice,
       login,

@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import {
   AUTH_STATUS,
   authReducer,
+  getGuestLoginIdentity,
   initialAuthState,
   isProtectedRouteReady,
   restoreSession,
@@ -36,16 +37,22 @@ export async function runAuthLifecycleTests() {
 
   let validationCalls = 0
   const empty = await restoreSession({
-    storedUsername: null,
-    validateSession: async () => { validationCalls++; throw new Error('must not validate') },
-    fetchCsrfToken: async () => { throw new Error('must not fetch CSRF') },
+    validateSession: async () => { validationCalls++; return { status: 401, data: { success: false } } },
+    fetchCsrfToken: async () => { throw new Error('must not fetch CSRF after an unauthenticated session') },
   })
   assert.equal(empty.authenticated, false)
-  assert.equal(validationCalls, 0)
+  assert.equal(validationCalls, 1, 'The backend session, not local storage, decides whether a user is authenticated')
+
+  const guestBody = { success: true, data: { username: 'Guest User', csrfToken: 'synthetic-csrf-token', isGuest: true, role: 'guest' } }
+  assert.deepEqual(getGuestLoginIdentity(guestBody), {
+    username: 'Guest User', csrfToken: 'synthetic-csrf-token', role: 'guest',
+  })
+  assert.equal(getGuestLoginIdentity({ success: false, data: guestBody.data }), null)
+  assert.equal(getGuestLoginIdentity({ success: true, data: { ...guestBody.data, isGuest: false } }), null)
+  assert.equal(getGuestLoginIdentity({ success: true, data: { ...guestBody.data, csrfToken: '' } }), null)
 
   const calls = []
   const restored = await restoreSession({
-    storedUsername: 'stale-local-name',
     validateSession: async () => {
       calls.push('session-status')
       return { status: 200, data: { success: true, data: { authenticated: true, username: 'Guest User', role: 'guest' } } }

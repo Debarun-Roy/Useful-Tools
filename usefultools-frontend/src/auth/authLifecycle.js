@@ -43,6 +43,14 @@ export function isProtectedRouteReady(state) {
   return state.status === AUTH_STATUS.AUTHENTICATED && Boolean(state.username)
 }
 
+export function getGuestLoginIdentity(body) {
+  const guest = body?.data
+  if (body?.success !== true || guest?.isGuest !== true || guest?.role !== 'guest') return null
+  if (typeof guest.username !== 'string' || !guest.username.trim()) return null
+  if (typeof guest.csrfToken !== 'string' || !guest.csrfToken) return null
+  return { username: guest.username, csrfToken: guest.csrfToken, role: 'guest' }
+}
+
 const EXPECTED_AUTH_401_PATHS = new Set([
   '/auth/login',
   '/auth/login-guest',
@@ -61,9 +69,7 @@ export function shouldExpireSession({ state, requestEpoch, currentEpoch, path })
     !EXPECTED_AUTH_401_PATHS.has(normalizedPath)
 }
 
-export async function restoreSession({ storedUsername, validateSession, fetchCsrfToken }) {
-  if (!storedUsername) return { authenticated: false, expired: false }
-
+export async function restoreSession({ validateSession, fetchCsrfToken }) {
   const session = await validateSession()
   if (session.status !== 200 || !session.data?.success || !session.data.data?.authenticated) {
     return { authenticated: false, expired: session.status === 401 }

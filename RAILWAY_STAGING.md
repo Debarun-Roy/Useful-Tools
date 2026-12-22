@@ -34,7 +34,7 @@ The Vercel and Railway default hostnames are cross-site. `SameSite=None; Secure`
 
 The Railway request log for the reported failure shows the status, catalog, trending, and emote category GETs at `14:50:57.612–14:50:57.614Z`, followed by `POST /api/auth/login-guest` at `14:51:01.234Z`. Those four 401 responses were pre-login requests. The previous frontend treated a username in local storage as an authenticated server session and skipped session validation when a CSRF token was in session storage. A protected page could therefore mount and issue its startup requests before the browser's Railway session had been verified. A global one-shot 401 handler could also consume the first 401 and miss a later real expiry.
 
-Protected routes now wait for one session-status check and CSRF-token restore before rendering. A fresh guest or registered login is committed only after its login response succeeds; protected page effects then start after navigation. Session bootstrap 401s and old responses from an earlier auth attempt do not expire the newer authentication state. Backend guest-session attributes are still `username` and `role=guest`; `AuthFilter` recognizes the same session on subsequent API calls. The session-status response returns the authenticated username and role without exposing a session identifier.
+Protected routes now wait for one session-status check and CSRF-token restore before rendering. Startup validates the backend session even when the browser could not persist a local username; the server response restores the username and role. A fresh guest login is accepted only when the response confirms `success`, `isGuest`, `role=guest`, a username, and a CSRF token. The auth provider stores username and role as a convenience, while the server session and in-memory auth state remain authoritative. `ProtectedRoute` uses the provider's `isLoggedIn` value, so an authenticated guest passes the same route guard as a registered user while role-specific restrictions remain in place. Session bootstrap 401s and old responses from an earlier auth attempt do not expire the newer authentication state. Backend guest-session attributes are still `username` and `role=guest`; `AuthFilter` recognizes the same session on subsequent API calls. The session-status response returns the authenticated username and role without exposing a session identifier.
 
 Local regression commands:
 
@@ -42,6 +42,7 @@ Local regression commands:
 cd usefultools-frontend
 npm ci
 npm test
+npm run test:guest-browser
 npm run test:b1
 npm run test:b2
 npm run lint
