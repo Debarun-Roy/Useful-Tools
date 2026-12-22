@@ -49,21 +49,23 @@ public class DatabaseInitializer implements ServletContextListener {
         
         try (Connection conn = DatabaseUtils.getSQLite3Connection()) {
             if (conn == null) {
-                System.out.println("[DatabaseInitializer] ERROR: Could not obtain database connection");
-                return;
+                throw new IllegalStateException("Could not open SQLite database; verify SQLITE_DB_PATH and that the mounted volume is writable");
             }
-
-            common.dao.ToolToggleDAO.ensureSchema(conn);
-            createRegexPatternsTable(conn);
-            createSchemaTemplatesTable(conn);
-            createToolRecommendationsTable(conn);
-            createUnitsTable(conn);
-            
+            initializeDatabase(conn);
             System.out.println("[DatabaseInitializer] All required tables initialized successfully");
         } catch (SQLException e) {
-            System.out.println("[DatabaseInitializer] ERROR during initialization:");
-            e.printStackTrace();
+            throw new IllegalStateException("SQLite schema initialization failed; existing database data was not reset", e);
         }
+    }
+
+    /** Idempotently initializes application tables while preserving existing rows. */
+    static void initializeDatabase(Connection conn) throws SQLException {
+        common.dao.ToolToggleDAO.ensureSchema(conn);
+        var initializer = new DatabaseInitializer();
+        initializer.createRegexPatternsTable(conn);
+        initializer.createSchemaTemplatesTable(conn);
+        initializer.createToolRecommendationsTable(conn);
+        initializer.createUnitsTable(conn);
     }
 
     /**

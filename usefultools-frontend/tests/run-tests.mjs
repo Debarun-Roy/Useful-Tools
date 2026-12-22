@@ -49,6 +49,28 @@ await run('cross-origin api base is rejected in production-like browser context'
   delete globalThis.window
 })
 
+await run('explicit staging api base takes precedence and allows HTTPS cross-origin', () => {
+  globalThis.window = {
+    location: {
+      origin: 'https://usefultools-deba.vercel.app',
+    },
+  }
+
+  assert.equal(
+    resolveApiBase(
+      'https://useful-tools-production-2d71.up.railway.app/api',
+      'https://useful-tools-staging-deba.app/api/'
+    ),
+    'https://useful-tools-staging-deba.app/api'
+  )
+  assert.equal(
+    resolveApiBase('/api', 'http://staging.invalid/api'),
+    '/api'
+  )
+
+  delete globalThis.window
+})
+
 await run('local development rejects cross-origin bases and uses its proxy path', () => {
   globalThis.window = {
     location: {
