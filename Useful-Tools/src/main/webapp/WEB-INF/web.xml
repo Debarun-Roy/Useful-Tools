@@ -13,12 +13,8 @@
 
   <!-- ── Filter declarations ─────────────────────────────────────────────── -->
 
-  <!--
-    SameSiteFilter (April 2026): Fixes Tomcat 11 cross-origin cookie issue.
-    The context.xml attribute "sameSiteCookies" is not supported in Tomcat 11+.
-    This filter adds "; SameSite=None" to Set-Cookie response headers to enable
-    JSESSIONID transmission on cross-origin requests (Vercel → Railway).
-  -->
+  <!-- SameSiteFilter configures app-created cookies. CookieConfigListener
+       configures the container-managed JSESSIONID cookie. -->
   <filter>
     <filter-name>SameSiteFilter</filter-name>
     <filter-class>common.filter.SameSiteFilter</filter-class>
@@ -199,9 +195,8 @@
 
          IMPORTANT: In cross-origin deployments (Vercel → Railway), the
          JSESSIONID cookie must have SameSite=None to be sent on
-         cross-origin requests. This is now handled by SameSiteFilter
-         (which adds "; SameSite=None" to all Set-Cookie headers).
-         Tomcat 11 doesn't support the context.xml sameSiteCookies attribute.
+         cross-origin requests. CookieConfigListener sets SameSite=None via
+         Servlet 6.0 SessionCookieConfig; SameSiteFilter covers app cookies.
     -->
     <session-timeout>60</session-timeout>
     <cookie-config>

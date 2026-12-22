@@ -61,19 +61,11 @@ public class GuestLoginController extends HttpServlet {
 
             // ── 2. Create/get session ──────────────────────────────────────
             HttpSession session = request.getSession(true);
-            String sessionId = session.getId();
             session.setAttribute("username", guestUsername);
             session.setAttribute("role", "guest");   // Sprint 17
             System.out.println("[GuestLoginController] Created guest session");
 
-            // ── 3. Manually add JSESSIONID with SameSite=None ────────────────
-            // (Same fix as regular login — ensures cross-origin cookie works)
-            Cookie jsessionidCookie = new Cookie("JSESSIONID", sessionId);
-            jsessionidCookie.setPath("/");
-            jsessionidCookie.setSecure(true);
-            jsessionidCookie.setHttpOnly(true);
-            response.addCookie(jsessionidCookie);
-            System.out.println("[GuestLoginController] Added JSESSIONID via addCookie()");
+            // Tomcat emits one JSESSIONID using SessionCookieConfig.
 
             // ── 4. Generate CSRF token ────────────────────────────────────
             String csrfToken = UUID.randomUUID().toString();

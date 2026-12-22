@@ -150,20 +150,10 @@ public class LoginController extends HttpServlet {
             // ── 6. Create/get session ──────────────────────────────────────
             // Call getSession(true) FIRST to get Tomcat's session + ID
             HttpSession session = request.getSession(true);
-            String sessionId = session.getId();
             session.setAttribute("username", username);
             session.setAttribute("role", userRole);   // Sprint 17
 
-            // ── 6b. CRITICAL: Manually add JSESSIONID with SameSite=None ────
-            // Even though Tomcat adds automatic cookie, we add it here too via
-            // response.addCookie() so our wrapper can enhance it with SameSite=None.
-            // The key difference from before: we use Tomcat's session ID, not a
-            // generated one, so addCookie() enhances the one cookie that matters.
-            Cookie jsessionidCookie = new Cookie("JSESSIONID", sessionId);
-            jsessionidCookie.setPath("/");
-            jsessionidCookie.setSecure(true);
-            jsessionidCookie.setHttpOnly(true);
-            response.addCookie(jsessionidCookie);
+            // Tomcat emits one JSESSIONID using SessionCookieConfig.
 
             // ── 7. CSRF token ──────────────────────────────────────────────
             String csrfToken = UUID.randomUUID().toString();

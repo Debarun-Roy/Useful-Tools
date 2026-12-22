@@ -14,22 +14,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpServletResponseWrapper;
 
 /**
- * SameSiteFilter — Adds SameSite=None attribute to session and CSRF cookies.
- *
- * PROBLEM:
- *   In Tomcat 11.0.21, the context.xml attribute "sameSiteCookies" is not
- *   recognized. JSESSIONID cookies are sent without SameSite=None and won't
- *   be transmitted on cross-origin requests (Vercel → Railway).
- *
- * SOLUTION:
- *   Wrap response to intercept ALL cookie operations (addCookie, addHeader,
- *   setHeader) and ensure every cookie gets SameSite=None appended.
- *   
- *   Strategy:
- *   1. Don't manually add JSESSIONID in servlet code
- *   2. Let Tomcat add it automatically when getSession() is called
- *   3. Wrapper intercepts Tomcat's addHeader("Set-Cookie",...) call
- *   4. We enhance the header to include SameSite=None
+ * Adds deployment-appropriate SameSite attributes to cookies created through
+ * the application response API. Tomcat's JSESSIONID is configured separately
+ * using SessionCookieConfig because container-generated cookies do not reliably
+ * pass through servlet response wrappers.
  */
 @WebFilter(filterName = "SameSiteFilter", urlPatterns = "/*")
 public class SameSiteFilter implements Filter {
@@ -74,7 +62,7 @@ public class SameSiteFilter implements Filter {
     }
 
     /**
-     * Response wrapper that adds SameSite=None to all cookies
+     * Response wrapper that adds SameSite attributes to application cookies.
      */
     private static class SameSiteCookieWrapper extends HttpServletResponseWrapper {
         

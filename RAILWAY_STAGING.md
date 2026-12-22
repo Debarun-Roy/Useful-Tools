@@ -24,6 +24,12 @@ The standalone `sqlite3` executable is not needed: SQLite access and initializat
 
 The app exposes `GET /healthz`. It returns `200 ready` only when the SQLite connection opens and the initialized `units` table is queryable; otherwise it returns `503 not ready` without exposing database details. In the staging service's Deploy settings, set **Healthcheck Path** to `/healthz`. Do not change production settings as part of staging setup.
 
+## Browser session authentication
+
+The frontend's shared API request helper uses `credentials: 'include'` for guest login and authenticated requests. Set `CORS_ALLOWED_ORIGINS` to the exact Vercel staging origin above. Tomcat issues the single host-only `JSESSIONID` cookie with `Secure`, `HttpOnly`, `Path=/`, and `SameSite=None`; the frontend cannot read that HttpOnly cookie. The readable CSRF token is returned in the login response body and retained in session storage for the `X-XSRF-TOKEN` header.
+
+The Vercel and Railway default hostnames are cross-site. `SameSite=None; Secure` permits cross-site cookie use where browser policy allows it, but it cannot override a browser that blocks third-party cookies. If DevTools marks the cookie blocked, use frontend and backend custom domains under the same registrable domain (for example `staging.example.com` and `api-staging.example.com`) or put the API behind a same-origin frontend proxy. Keep credentialed CORS restricted to the exact frontend origin.
+
 ## Diagnosis
 
 If Railway reports the container exited, open the staging service's latest deployment and inspect runtime logs from the beginning. The entrypoint reports a missing staging volume mount or a database path outside `/databases` before Tomcat starts. Tomcat logs then identify JDBC and schema initialization failures. Confirm the volume is attached at `/databases`, `RAILWAY_VOLUME_MOUNT_PATH` is populated by Railway, and the three required staging variables above are exact. Never solve startup errors by deleting or replacing an existing database.
