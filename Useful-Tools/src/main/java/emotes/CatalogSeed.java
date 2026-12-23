@@ -78,9 +78,15 @@ public final class CatalogSeed {
     }
     private static void require(boolean value) { if(!value) throw new IllegalArgumentException("Invalid pinned catalog"); }
     static byte[] resource(String name) throws SQLException {
-        try(var in=CatalogSeed.class.getResourceAsStream(name)) {
-            if(in==null) throw new SQLException("Required packaged resource missing: " + name);
-            return in.readAllBytes();
+        String classpathName=name.startsWith("/") ? name.substring(1) : name;
+        try {
+            try(var in=CatalogSeed.class.getClassLoader().getResourceAsStream(classpathName)) {
+                if(in!=null) return in.readAllBytes();
+            }
+            try(var in=CatalogSeed.class.getResourceAsStream(name)) {
+                if(in!=null) return in.readAllBytes();
+            }
+            throw new SQLException("Required packaged resource missing: " + name);
         } catch(java.io.IOException e) {
             throw new SQLException("Packaged resource unreadable: " + name, e);
         }

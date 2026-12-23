@@ -65,6 +65,7 @@ class EmoteTest {
             assertThrows(SQLException.class,()->CatalogSeed.load(n->{byte[] b=CatalogSeed.resource("/emotes/catalog/"+n);if(n.equals(file))b[0]^=1;return b;}));
         }
         assertThrows(SQLException.class,()->CatalogSeed.load(n->{if(n.endsWith("LICENSE.txt"))throw new SQLException("missing");return CatalogSeed.resource("/emotes/catalog/"+n);}));
+        assertThrows(SQLException.class,()->CatalogSeed.resource("/emotes/catalog/missing-regression-resource.json"));
     }
     @Test void upgradePreservesBinaryCaseIdentitiesAndEnforcesParent() throws Exception {
         try(var c=open("upgrade")){sql(c,"CREATE TABLE user_table(username VARCHAR(500) NOT NULL,hashed_password TEXT NOT NULL,role TEXT,locked_until TEXT)");sql(c,"INSERT INTO user_table VALUES('Case','hash','admin','later'),('case','other','user',NULL)");EmoteMigration.migrate(c);EmoteMigration.migrate(c);

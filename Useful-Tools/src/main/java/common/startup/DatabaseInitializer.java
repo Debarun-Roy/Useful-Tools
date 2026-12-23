@@ -54,7 +54,14 @@ public class DatabaseInitializer implements ServletContextListener {
             initializeDatabase(conn);
             System.out.println("[DatabaseInitializer] All required tables initialized successfully");
         } catch (SQLException e) {
+            System.err.println("[DatabaseInitializer] FATAL: SQLite or staging schema initialization failed; "
+                    + "existing database data was not reset");
+            e.printStackTrace();
             throw new IllegalStateException("SQLite schema initialization failed; existing database data was not reset", e);
+        } catch (RuntimeException e) {
+            System.err.println("[DatabaseInitializer] FATAL: database startup threw an unexpected runtime exception");
+            e.printStackTrace();
+            throw e;
         }
     }
 
@@ -83,8 +90,10 @@ public class DatabaseInitializer implements ServletContextListener {
                 System.out.println("[DatabaseInitializer] ✓ staging EmoteUtils private migration complete");
                 emotes.CatalogImport.install(conn);
                 System.out.println("[DatabaseInitializer] ✓ staging EmoteUtils catalog import complete");
-            } catch (SQLException e) {
-                throw new SQLException("Staging EmoteUtils initialization failed: " + e.getMessage()
+            } catch (SQLException | RuntimeException e) {
+                String detail=e.getMessage();
+                if(detail==null || detail.isBlank()) detail=e.getClass().getSimpleName();
+                throw new SQLException("Staging EmoteUtils initialization failed: " + detail
                         + "; existing database data was not reset", e);
             }
         }
