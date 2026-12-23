@@ -2,7 +2,7 @@ package emotes;
 
 import java.sql.Connection;
 
-/** Explicit operator lifecycle entry point; no servlet/listener calls this class. */
+/** Explicit operator lifecycle entry point; staging startup invokes the migration methods directly. */
 public final class EmoteAdmin {
     private EmoteAdmin() { }
     public static void main(String[] args) {

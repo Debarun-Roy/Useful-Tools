@@ -5,6 +5,9 @@ import path from 'node:path'
 import { chromium } from '@playwright/test'
 
 const dist = path.resolve('dist')
+const backendCatalogFixture = JSON.parse(await readFile(
+  path.resolve('../Useful-Tools/src/main/resources/backendsupport/catalog.json'), 'utf8',
+))
 const server = createServer(async (request, response) => {
   try {
     const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname)
@@ -45,7 +48,7 @@ function fulfilled(route, status, data, headers = {}) {
   })
 }
 
-async function installRoutes(page, { guestLoginSucceeds }) {
+async function installRoutes(page, { guestLoginSucceeds, emoteEnabled = false, backendSupportEnabled = false }) {
   const requests = []
   await page.route('**/*', route => {
     const url = new URL(route.request().url())
@@ -85,6 +88,53 @@ async function installRoutes(page, { guestLoginSucceeds }) {
         return fulfilled(route, 401, { success: false, errorCode: 'UNAUTHENTICATED' })
       }
       return fulfilled(route, 200, { success: true, data: { csrfToken: 'synthetic-restored-token' } })
+    }
+
+    if (pathName === '/tools/status') {
+      return fulfilled(route, 200, { success: true, data: { toggles: {
+        '/emote-utils': emoteEnabled,
+        '/backend-support': backendSupportEnabled,
+      } } })
+    }
+
+    if (pathName === '/backend-support/catalog') {
+      const catalog = structuredClone(backendCatalogFixture)
+      catalog.access = {
+        enabled: backendSupportEnabled,
+        configured: true,
+        adminPreview: false,
+        sampleOnly: true,
+        canValidate: backendSupportEnabled,
+        canCustom: false,
+      }
+      catalog.generation = { schemaVersion: '0.2.0-b1', templateVersion: '0.2.0-b1', module: 'schema', canGenerate: false, canExport: false, targets: ['sqlite', 'postgresql'] }
+      catalog.generationModules = ['migration', 'view', 'evaluator', 'etl', 'rest'].map(module => ({
+        module, schemaVersion: '0.2.0-b1', templateVersion: `${module}-0.2.0-b1`,
+        canGenerate: false, canExport: false, targets: ['sqlite', 'postgresql'], supported: [],
+      }))
+      catalog.generationModules.find(item => item.module === 'rest').python = { schemaVersion: '0.2.0-b1', templateVersion: 'rest-0.2.0-b1' }
+      return fulfilled(route, 200, { success: true, data: catalog })
+    }
+
+    if (pathName === '/emotes/categories') {
+      if (!emoteEnabled) return fulfilled(route, 403, { success: false, errorCode: 'TOOL_DISABLED' })
+      return fulfilled(route, 200, { success: true, data: {
+        catalogVersion: 'synthetic-v1',
+        categories: [{ type: 'emoji', id: 'people', label: 'People', count: 1, subgroups: [] }],
+      } })
+    }
+
+    if (pathName === '/emotes/catalog') {
+      return fulfilled(route, 200, { success: true, data: {
+        catalogVersion: 'synthetic-v1', items: [], total: 0, limit: 60, offset: 0, hasMore: false,
+      } })
+    }
+
+    if (pathName === '/backend-support/validate') {
+      return fulfilled(route, 200, { success: true, data: {
+        result: { schemaVersion: '0.1.0', valid: true, findings: [] },
+        sampleRequest: { sampleId: 'synthetic' },
+      } })
     }
 
     return fulfilled(route, 200, { success: true, data: {} })
@@ -139,6 +189,15 @@ try {
   const dashboardRequest = requests.find(request => request.path === '/tools/status')
   assert.ok(dashboardRequest, 'Dashboard initialization should request tool status')
   assert.match(dashboardRequest.cookie, /JSESSIONID=synthetic-guest-session/, 'Dashboard request reuses the guest session cookie')
+  assert.equal(requests.some(request => request.path === '/emotes/categories'), false, 'Dashboard initialization must not load EmoteUtils categories')
+  const disabledEmoteCard = page.locator('[role="button"]').filter({ hasText: 'EmoteUtils' }).first()
+  assert.equal(await disabledEmoteCard.getAttribute('aria-disabled'), 'true', 'Dashboard should respect disabled EmoteUtils status')
+  await disabledEmoteCard.evaluate(element => element.click())
+  assert.equal(new URL(page.url()).pathname, '/dashboard', 'Disabled EmoteUtils should not open')
+  const disabledBackendCard = page.locator('[role="button"]').filter({ hasText: 'Backend Support' }).first()
+  assert.match(await disabledBackendCard.innerText(), /Disabled or unavailable/, 'Dashboard should respect disabled BackendSupport status')
+  await page.waitForTimeout(15_100)
+  assert.equal(requests.some(request => request.path === '/emotes/categories'), false, 'Disabled EmoteUtils must not poll its categories endpoint')
 
   await page.evaluate(() => sessionStorage.setItem('__test_block_auth_identity_storage', 'false'))
   await page.reload({ waitUntil: 'networkidle' })
@@ -162,6 +221,47 @@ try {
   await normalPage.waitForURL(url => url.pathname === '/dashboard')
   assert.equal(await normalPage.getByRole('heading', { name: /admin/i }).count(), 0, 'Guests remain excluded from the admin route')
 
+  const enabledContext = await browser.newContext()
+  const enabledPage = await enabledContext.newPage()
+  const enabledRequests = await installRoutes(enabledPage, {
+    guestLoginSucceeds: true,
+    emoteEnabled: true,
+    backendSupportEnabled: true,
+  })
+  await enabledPage.goto(`${origin}/login`, { waitUntil: 'networkidle' })
+  await enabledPage.getByRole('button', { name: 'Continue as Guest' }).click()
+  await enabledPage.waitForURL(url => url.pathname === '/dashboard')
+  await enabledPage.getByText('Guest User', { exact: false }).first().waitFor()
+  assert.equal(enabledRequests.some(request => request.path === '/emotes/categories'), false, 'Enabled categories stay lazy until EmoteUtils is opened')
+  const backendCard = enabledPage.locator('[role="button"]').filter({ hasText: 'Backend Support' }).first()
+  await backendCard.waitFor()
+  assert.match(await backendCard.innerText(), /Enabled/, 'Backend Support dashboard access reflects backend catalog capability')
+
+  const firstCategories = enabledPage.waitForResponse(response => response.url().includes('/api/emotes/categories?'))
+  await enabledPage.locator('[role="button"]').filter({ hasText: 'EmoteUtils' }).first().click()
+  await firstCategories
+  await enabledPage.getByRole('heading', { name: 'EmoteUtils' }).waitFor()
+  await enabledPage.getByRole('button', { name: 'People (1)' }).waitFor()
+  assert.equal(enabledRequests.filter(request => request.path === '/emotes/categories').length, 1, 'Opening EmoteUtils loads category metadata once')
+
+  const nextCatalog = enabledPage.waitForResponse(response => response.url().includes('/api/emotes/catalog?'))
+  await enabledPage.getByRole('searchbox', { name: 'Search names or expressions' }).fill('smile')
+  await nextCatalog
+  assert.equal(enabledRequests.filter(request => request.path === '/emotes/categories').length, 1, 'Search changes reuse cached category metadata')
+  await enabledPage.waitForTimeout(15_100)
+  assert.equal(enabledRequests.filter(request => request.path === '/emotes/categories').length, 1, 'EmoteUtils does not poll category metadata after its initial load')
+
+  await enabledPage.locator('[role="button"]').filter({ hasText: 'Backend Support' }).first().click()
+  await enabledPage.waitForURL(url => url.pathname === '/backend-support')
+  await enabledPage.getByText('Guest access: immutable built-in samples only.', { exact: true }).waitFor()
+  const sampleValidation = enabledPage.getByRole('button', { name: 'Load and validate sample' })
+  assert.equal(await sampleValidation.isDisabled(), false, 'Guest sample validation should be available')
+  await sampleValidation.click()
+  await enabledPage.getByText('Specification valid for B1 checks. No code was generated.', { exact: true }).waitFor()
+  assert.ok(enabledRequests.some(request => request.path === '/backend-support/validate' && request.method === 'POST'))
+  assert.equal(enabledRequests.some(request => request.path === '/backend-support/generate' || request.path === '/backend-support/export'), false, 'Guests must not access generation or export')
+  await enabledContext.close()
+
   const failedPage = await context.newPage()
   const failedRequests = await installRoutes(failedPage, { guestLoginSucceeds: false })
   await failedPage.goto(`${origin}/login`, { waitUntil: 'networkidle' })
@@ -180,7 +280,7 @@ try {
 
   assert.deepEqual(errors, [])
 
-  console.log('PASS browser guest flow: first-visit and expired-session distinction, response validation, storage-failure tolerance, dashboard navigation, credentialed initialization, refresh restoration, failed-login handling')
+  console.log('PASS browser guest flow: auth restoration, first-visit expiry handling, staging tool visibility, lazy category loading, disabled polling prevention, category cache reuse, dashboard navigation, failed-login handling')
 } finally {
   if (browser) await browser.close()
   await new Promise(resolve => server.close(resolve))

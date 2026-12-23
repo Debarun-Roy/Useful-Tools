@@ -87,6 +87,27 @@ public class ToolToggleDAO {
         }
     }
 
+    /**
+     * Applies staging-only availability defaults once during application startup.
+     * The dedicated staging database may already contain rows inserted while
+     * these tools were disabled, so this intentionally updates those two rows.
+     * Admins can still change the live database toggles until the next restart.
+     * Production and local profiles leave the database's existing values alone.
+     */
+    public static void applyEnvironmentDefaults(Connection conn, String profile) throws SQLException {
+        if (!"staging".equalsIgnoreCase(profile == null ? "" : profile.trim())) return;
+
+        String now = Instant.now().toString();
+        try (PreparedStatement pst = conn.prepareStatement(
+                "UPDATE tool_toggles SET enabled = 1, updated_at = ? "
+                + "WHERE tool_path IN (?, ?)")) {
+            pst.setString(1, now);
+            pst.setString(2, "/emote-utils");
+            pst.setString(3, "/backend-support");
+            pst.executeUpdate();
+        }
+    }
+
     // ── Reads ───────────────────────────────────────────────────────────────
 
     /**

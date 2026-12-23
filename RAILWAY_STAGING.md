@@ -20,6 +20,8 @@ On subsequent starts, JDBC opens the existing file and schema setup is idempoten
 
 The standalone `sqlite3` executable is not needed: SQLite access and initialization use the Maven SQLite JDBC dependency.
 
+`UT_PROFILE=staging` runs the idempotent EmoteUtils schema/private migrations and imports the pinned catalog from the WAR classpath during startup. It then enables the `/emote-utils` and `/backend-support` database toggles, including rows already present as disabled in the staging volume. Other feature defaults are unchanged. An administrator can still turn either tool off while the process is running; a later restart reapplies the staging defaults. `production`, `local`, and an unset profile do not run the EmoteUtils migrations or enable these two tools. No additional feature environment variables are required.
+
 ## Railway health check
 
 The app exposes `GET /healthz`. It returns `200 ready` only when the SQLite connection opens and the initialized `units` table is queryable; otherwise it returns `503 not ready` without exposing database details. In the staging service's Deploy settings, set **Healthcheck Path** to `/healthz`. Do not change production settings as part of staging setup.
@@ -53,7 +55,7 @@ mvn -B -f Useful-Tools/pom.xml clean verify
 
 After starting the local app with `python scripts/local/dev.py start`, run `python scripts/local/guest_session_cookie_jar.py`. It uses a standard-library cookie jar against the Vite proxy and Tomcat, checks the pre-login 401, then verifies one guest session across tool status, trending, emote categories, and backend-support catalog requests. It prints no cookie or CSRF values. GitHub Actions runs the Maven and frontend suites separately from Railway's Docker build. Railway continues to use `-DskipTests` so production image builds do not repeat the full unit suite.
 
-For staging browser verification, open DevTools Network, clear the log, and use **Continue as Guest**. Confirm the login and dashboard API URLs use the Vercel `/api/...` path, not the Railway host. Confirm the guest-login response returns 200 and exposes one `JSESSIONID` cookie to the frontend origin with `Secure`, `HttpOnly`, `SameSite=None`, and `Path=/`. In Application/Storage → Cookies, confirm it is stored under the Vercel host. Then inspect dashboard requests: they should include the browser-managed cookie and return 200, except a specific 403 such as `TOOL_DISABLED` when that staging feature is intentionally disabled. Never copy or share the cookie value or CSRF token. The Vercel proxy has not been deployed or verified against live staging from this local change.
+For staging browser verification, open DevTools Network, clear the log, and use **Continue as Guest**. Confirm login and dashboard API requests use the Vercel `/api/...` path, the guest-login response returns 200, and the browser stores the `JSESSIONID` cookie under the Vercel host. The dashboard should show EmoteUtils and Backend Support as enabled without requesting EmoteUtils categories. Open EmoteUtils and confirm its categories request returns 200 with category data; changing search text or result pages should reuse the loaded category metadata. Open Backend Support and confirm the guest can validate built-in samples while custom validation, generation, and export remain unavailable. Never copy or share the cookie value or CSRF token. The local proxy/configuration changes must be deployed before these checks can verify the updated staging runtime.
 
 ## Diagnosis
 

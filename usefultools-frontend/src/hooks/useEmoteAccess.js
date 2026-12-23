@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { fetchEmoteCategories, fetchMyEmotes } from '../api/apiClient'
+import { fetchToolStatus } from '../api/apiClient'
 import { useAuth } from '../auth/useAuth'
 
-// The strict endpoint distinguishes disabled, failed storage and expired sessions.
-// No generic tool-status default or administrator bypass authorizes this page.
+// The tool-status response controls page visibility. Actual EmoteUtils reads
+// still go through backend authorization when the user opens the tool.
 export default function useEmoteAccess() {
   const { username, role } = useAuth()
   const identity = JSON.stringify([username, role])
@@ -12,33 +12,33 @@ export default function useEmoteAccess() {
   const refresh = useCallback(() => setRevision(n => n + 1), [])
   useEffect(() => {
     let alive = true, controller, running = false
-    const check = async (invalidate = false) => {
-      if (!alive || !username || (running && !invalidate)) return
-      if (invalidate) { controller?.abort(); setState({ identity, status: 'checking' }) }
+    const check = async () => {
+      if (!alive || !username || running) return
       running = true
+      setState({ identity, status: 'checking' })
       const current = new AbortController(); controller = current
       try {
-        let { status, data } = await fetchEmoteCategories({ type: 'all' }, current.signal)
-        // A missing active catalog does not disable a registered owner's private library.
-        if (status === 503 && data?.errorCode === 'CATALOG_UNAVAILABLE' && role !== 'guest' && username !== 'Guest User') {
-          const response = await fetchMyEmotes({ limit: '1' }, current.signal); status = response.status; data = response.data
+        const { status, data } = await fetchToolStatus(current.signal)
+        const enabled = data?.success && data.data?.toggles?.['/emote-utils']
+        const known = typeof data?.data?.toggles?.['/emote-utils'] === 'boolean'
+        if (alive && !current.signal.aborted) {
+          setState({ identity, status: status === 401 ? 'expired' : status === 403 ? 'disabled' : status === 200 && data?.success && known ? (enabled ? 'enabled' : 'disabled') : 'unavailable' })
         }
-        if (alive && !current.signal.aborted) setState({ identity, status: status === 200 && data?.success ? 'enabled' : status === 403 ? 'disabled' : status === 401 ? 'expired' : 'unavailable' })
       } catch {
         if (alive && !current.signal.aborted) setState({ identity, status: navigator.onLine ? 'unavailable' : 'offline' })
-      } finally { if (controller === current) running = false }
+      } finally {
+        if (controller === current) running = false
+      }
     }
-    queueMicrotask(() => check(true))
-    const changed = () => check(true)
+    const changed = () => { void check() }
+    queueMicrotask(check)
     const offline = () => { controller?.abort(); setState({ identity, status: 'offline' }) }
-    const storage = event => { if (event.key === 'emote-availability') changed() }
-    const timer = setInterval(() => check(), 15000)
     window.addEventListener('offline', offline); window.addEventListener('focus', changed); window.addEventListener('online', changed)
-    window.addEventListener('emote-availability', changed); window.addEventListener('storage', storage)
+    window.addEventListener('emote-availability', check)
     return () => {
-      alive = false; controller?.abort(); clearInterval(timer)
-      window.removeEventListener('offline', offline); window.removeEventListener('focus', changed); window.removeEventListener('online', changed)
-      window.removeEventListener('emote-availability', changed); window.removeEventListener('storage', storage)
+      alive = false; controller?.abort()
+      window.removeEventListener('offline', offline); window.removeEventListener('focus', check); window.removeEventListener('online', check)
+      window.removeEventListener('emote-availability', check)
     }
   }, [identity, username, role, revision])
   return { status: state.identity === identity ? state.status : 'checking', refresh, identity }

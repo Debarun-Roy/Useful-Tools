@@ -10,6 +10,7 @@ import java.util.concurrent.atomic.*;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import com.google.gson.*;
+import common.dao.ToolToggleDAO;
 import static org.junit.jupiter.api.Assertions.*;
 
 class EmoteTest {
@@ -34,6 +35,29 @@ class EmoteTest {
             Set<String> seen=new HashSet<>();for(int offset=0;offset<5369;offset+=100){var page=read("roundtrip","type=all&includeAlternates=true&limit=100&offset="+offset);assertEquals(5369,page.get("total").getAsInt());for(var item:page.getAsJsonArray("items")){String id=item.getAsJsonObject().get("id").getAsString();assertTrue(seen.add(id));var expected=seed.entries().stream().filter(e->e.id().equals(id)).findFirst().orElseThrow();assertEquals(new Gson().toJsonTree(expected),item);}}
             assertEquals(5369,seen.size());assertEquals(3953,read("roundtrip","").get("total").getAsInt());
             assertEquals(4097,read("roundtrip","type=all").get("total").getAsInt());
+        }
+    }
+
+    @Test void stagingDefaultsAllowGuestToReadTheRealAllCategoriesContract() throws Exception {
+        try(var c=open("staging-categories")) {
+            EmoteMigration.migrate(c);
+            CatalogImport.install(c);
+            ToolToggleDAO.applyEnvironmentDefaults(c, "staging");
+
+            Object result=service("staging-categories").read("Guest User","guest","type=all",true);
+            assertInstanceOf(Map.class,result);
+            Map<?,?> body=(Map<?,?>)result;
+            assertEquals(CatalogSeed.VERSION,body.get("catalogVersion"));
+            assertInstanceOf(List.class,body.get("categories"));
+            List<?> categories=(List<?>)body.get("categories");
+            assertFalse(categories.isEmpty());
+            assertTrue(categories.stream().allMatch(category -> category instanceof Map<?,?>));
+            Map<?,?> first=(Map<?,?>)categories.get(0);
+            assertTrue(first.containsKey("type"));
+            assertTrue(first.containsKey("id"));
+            assertTrue(first.containsKey("label"));
+            assertTrue(first.containsKey("count"));
+            assertInstanceOf(List.class,first.get("subgroups"));
         }
     }
     @Test void resourcesRejectEveryAlterationAndMissingLicense() throws Exception {
@@ -114,7 +138,9 @@ class EmoteTest {
             for(String q:List.of("limit=0","limit=101","limit=-1","limit=2147483648","offset=5370","offset=1.0","type=mine","includeAlternates=1","type=all&type=emoji","extra=1","q=%ED%A0%80","q=%FF","q=%","q="+"x".repeat(101),"subgroup=face-smiling","category=not-present","version=","limit=","q=one&&q=two"))failure(400,"INVALID_QUERY",()->read("query",q));
             failure(409,"CATALOG_VERSION_CHANGED",()->read("query","version=old"));
             failure(401,"UNAUTHENTICATED",()->service("query").read("missing","user",null,false));
-            sql(c,"UPDATE tool_toggles SET enabled=0");for(String role:List.of("user","admin","guest"))failure(403,"TOOL_DISABLED",()->service("query").read(role.equals("guest")?"Guest User":"user",role,"limit=bad",false));
+            sql(c,"UPDATE tool_toggles SET enabled=0");
+            failure(403,"TOOL_DISABLED",()->service("query").read("Guest User","guest","type=all",true));
+            for(String role:List.of("user","admin","guest"))failure(403,"TOOL_DISABLED",()->service("query").read(role.equals("guest")?"Guest User":"user",role,"limit=bad",false));
         }
         failure(503,"DB_UNAVAILABLE",()->new EmoteService(()->null).read("user","user",null,false));
         try(var c=open("empty")){EmoteMigration.migrate(c);sql(c,"UPDATE tool_toggles SET enabled=1");failure(503,"CATALOG_UNAVAILABLE",()->service("empty").read("Guest User","guest",null,false));}

@@ -21,8 +21,10 @@ public final class GenerationController extends HttpServlet {
         Availability state=ToolToggleDAO.backendSupportAvailability();
         if(state==Availability.FAILED){Responses.fail(response,503,"TOOL_UNAVAILABLE");return;}
         if(state==Availability.ABSENT){Responses.fail(response,403,"TOOL_UNCONFIGURED");return;}
-        if(state==Availability.DISABLED&&!"admin".equals(request.getAttribute("role"))){Responses.fail(response,403,"TOOL_DISABLED");return;}
-        if("Guest User".equals(request.getAttribute("username"))){Responses.fail(response,403,"GUEST_GENERATION_DENIED");return;}
+        BackendSupportAccessPolicy.Snapshot capabilities = BackendSupportAccessPolicy.resolve(
+                state, (String) request.getAttribute("username"), (String) request.getAttribute("role"));
+        if(!capabilities.canValidate()){Responses.fail(response,403,"TOOL_DISABLED");return;}
+        if(!capabilities.canGenerate()){Responses.fail(response,403,"GUEST_GENERATION_DENIED");return;}
         String media=request.getContentType();
         if(media==null||!media.split(";",2)[0].trim().equalsIgnoreCase("application/json")){Responses.fail(response,415,"UNSUPPORTED_MEDIA_TYPE");return;}
         if(request.getContentLengthLong()>BoundedJson.MAX_BYTES){Responses.fail(response,413,"BODY_TOO_LARGE");return;}

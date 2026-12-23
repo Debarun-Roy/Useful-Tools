@@ -9,7 +9,6 @@ import RecentActivity  from '../../components/RecentActivity/RecentActivity'
 import SearchResults   from '../../components/SearchResults/SearchResults'
 import ToolRecommendations from '../../components/ToolRecommendations/ToolRecommendations'
 import useFavorites    from '../../hooks/useFavorites.js'
-import useEmoteAccess from '../../hooks/useEmoteAccess'
 import styles          from './DashboardPage.module.css'
 
 /**
@@ -321,10 +320,16 @@ export default function DashboardPage() {
   // drop / dragend events — no library needed.
   const [dragFromIndex, setDragFromIndex] = useState(null)
   const [dragOverIndex, setDragOverIndex] = useState(null)
-  const emoteAccess = useEmoteAccess()
-  const openTool = path => { if (path !== '/emote-utils' || emoteAccess.status === 'enabled') navigate(path) }
   const [backendAccess, setBackendAccess] = useState(null)
   const [toolStatuses, setToolStatuses] = useState({})  // { "/calculator": true, ... }
+  const [toolStatusLoaded, setToolStatusLoaded] = useState(false)
+  const emoteStatus = !toolStatusLoaded ? 'checking'
+    : toolStatuses['/emote-utils'] === true ? 'enabled'
+      : toolStatuses['/emote-utils'] === false ? 'disabled' : 'unavailable'
+  const emoteAvailabilityLabel = emoteStatus === 'enabled' ? 'Enabled'
+    : emoteStatus === 'checking' ? 'Checking availability…'
+      : emoteStatus === 'disabled' ? 'Disabled' : 'Unavailable'
+  const openTool = path => { if (path !== '/emote-utils' || emoteStatus === 'enabled') navigate(path) }
 
   const [localError, setLocalError] = useState('')
 
@@ -336,13 +341,14 @@ export default function DashboardPage() {
        if (!controller.signal.aborted) setBackendAccess(data?.success ? data.data.access : null)
      }).catch(() => { if (!controller.signal.aborted) setBackendAccess(null) })
    })
-   fetchToolStatus()
+   fetchToolStatus(controller.signal)
      .then(({ data }) => {
        if (data?.success && data.data?.toggles) {
          setToolStatuses(data.data.toggles)
        }
      })
-     .catch(() => {}) // fail silently — all tools default to enabled
+     .catch(() => {}) // fail silently — other tools retain their previous display defaults
+     .finally(() => { if (!controller.signal.aborted) setToolStatusLoaded(true) })
    return () => controller.abort()
   }, [])
 
@@ -464,7 +470,7 @@ export default function DashboardPage() {
             </div>
             <span className={styles.cardLabel}>{feature.label}</span>
             <span className={styles.cardDesc}>{feature.desc}</span>
-          {feature.path === '/emote-utils' && <span>{emoteAccess.status === 'enabled' ? 'Enabled' : emoteAccess.status === 'checking' ? 'Checking availability…' : emoteAccess.status === 'disabled' ? 'Disabled' : 'Unavailable'}</span>}
+          {feature.path === '/emote-utils' && <span>{emoteAvailabilityLabel}</span>}
           {feature.path === '/backend-support' && <span>{backendAccess?.adminPreview ? 'Admin preview · disabled for users' : backendAccess?.enabled ? 'Enabled' : 'Disabled or unavailable'}</span>}
             <span className={styles.cardLockBadge} aria-hidden="true">🔒 Login required</span>
           </div>
@@ -481,7 +487,7 @@ export default function DashboardPage() {
           </div>
           <span className={styles.cardLabel}>{feature.label}</span>
           <span className={styles.cardDesc}>{feature.desc}</span>
-          {feature.path === '/emote-utils' && <span>{emoteAccess.status === 'enabled' ? 'Enabled' : emoteAccess.status === 'checking' ? 'Checking availability…' : emoteAccess.status === 'disabled' ? 'Disabled' : 'Unavailable'}</span>}
+          {feature.path === '/emote-utils' && <span>{emoteAvailabilityLabel}</span>}
           {feature.path === '/backend-support' && <span>{backendAccess?.adminPreview ? 'Admin preview · disabled for users' : backendAccess?.enabled ? 'Enabled' : 'Disabled or unavailable'}</span>}
           <span className={styles.cardBadge}>Sprint {feature.sprint}</span>
           {toolStatuses[feature.path] === false && (
@@ -537,7 +543,7 @@ export default function DashboardPage() {
           role="button"
           tabIndex={0}
           className={styles.card}
-          aria-disabled={feature.path === '/emote-utils' && emoteAccess.status !== 'enabled'}
+          aria-disabled={feature.path === '/emote-utils' && emoteStatus !== 'enabled'}
           onClick={() => {
             const isEnabled = feature.path === '/backend-support' ? backendAccess?.canValidate === true : toolStatuses[feature.path] !== false  // default true
             if (!isEnabled && (feature.path === '/backend-support' || !isAdmin)) return   // blocked for regular users
@@ -556,7 +562,7 @@ export default function DashboardPage() {
           </div>
           <span className={styles.cardLabel}>{feature.label}</span>
           <span className={styles.cardDesc}>{feature.desc}</span>
-          {feature.path === '/emote-utils' && <span>{emoteAccess.status === 'enabled' ? 'Enabled' : emoteAccess.status === 'checking' ? 'Checking availability…' : emoteAccess.status === 'disabled' ? 'Disabled' : 'Unavailable'}</span>}
+          {feature.path === '/emote-utils' && <span>{emoteAvailabilityLabel}</span>}
           {feature.path === '/backend-support' && <span>{backendAccess?.adminPreview ? 'Admin preview · disabled for users' : backendAccess?.enabled ? 'Enabled' : 'Disabled or unavailable'}</span>}
         </div>
       </div>
@@ -611,7 +617,7 @@ export default function DashboardPage() {
             <p className={styles.sectionTitle}>Find a tool</p>
             <span className={styles.favoriteHint}>Search by task, format, or workflow.</span>
           </div>
-          <SearchResults emoteEnabled={emoteAccess.status === 'enabled'}
+          <SearchResults emoteEnabled={emoteStatus === 'enabled'}
             username={username}
             onSelectTool={(tool) => openTool(tool.path)}
             maxResults={8}
@@ -620,13 +626,13 @@ export default function DashboardPage() {
         </section>
 
         {/* ── Tool Recommendations + Trending (Sprint 21) ───────────────── */}
-        <ToolRecommendations emoteEnabled={emoteAccess.status === 'enabled'}
+        <ToolRecommendations emoteEnabled={emoteStatus === 'enabled'}
           username={username}
           onSelectTool={(path) => openTool(path)}
         />
 
         {/* ── Recent Activity (non-guest only) ─────────────────────────── */}
-        {!isGuest && <RecentActivity emoteEnabled={emoteAccess.status === 'enabled'} />}
+        {!isGuest && <RecentActivity emoteEnabled={emoteStatus === 'enabled'} />}
 
         {/* ── Favorites section ────────────────────────────────────────── */}
         {favoriteFeatures.length > 0 && (

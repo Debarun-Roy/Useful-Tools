@@ -5,6 +5,67 @@ import java.sql.DriverManager;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AvailabilityTest {
+    @Test void guestFeatureAccessIsSampleOnlyAndNeverEnablesGenerationOrExport() {
+        var guest = BackendSupportAccessPolicy.resolve(ToolToggleDAO.Availability.ENABLED, "Guest User", "guest");
+        assertTrue(guest.enabled());
+        assertTrue(guest.configured());
+        assertFalse(guest.adminPreview());
+        assertTrue(guest.sampleOnly());
+        assertTrue(guest.canValidate());
+        assertFalse(guest.canCustom());
+        assertFalse(guest.canGenerate());
+        assertFalse(guest.canExport());
+
+        var registered = BackendSupportAccessPolicy.resolve(ToolToggleDAO.Availability.ENABLED, "registered", "user");
+        assertTrue(registered.canValidate());
+        assertTrue(registered.canCustom());
+        assertTrue(registered.canGenerate());
+        assertTrue(registered.canExport());
+
+        var disabledGuest = BackendSupportAccessPolicy.resolve(ToolToggleDAO.Availability.DISABLED, "Guest User", "guest");
+        assertFalse(disabledGuest.canValidate());
+        assertFalse(disabledGuest.canGenerate());
+
+        var adminPreview = BackendSupportAccessPolicy.resolve(ToolToggleDAO.Availability.DISABLED, "admin", "admin");
+        assertTrue(adminPreview.adminPreview());
+        assertTrue(adminPreview.canValidate());
+        assertTrue(adminPreview.canCustom());
+        assertTrue(adminPreview.canGenerate());
+        assertTrue(adminPreview.canExport());
+    }
+
+    @Test void stagingProfileEnablesOnlyTheTwoStagingPreviewTools() throws Exception {
+        try (var connection=DriverManager.getConnection("jdbc:sqlite::memory:")) {
+            ToolToggleDAO.ensureSchema(connection);
+            try(var statement=connection.createStatement()) {
+                assertEquals(0, enabled(statement, "/emote-utils"));
+                assertEquals(0, enabled(statement, "/backend-support"));
+                assertEquals(1, enabled(statement, "/calculator"));
+            }
+
+            ToolToggleDAO.applyEnvironmentDefaults(connection, "staging");
+
+            try(var statement=connection.createStatement()) {
+                assertEquals(1, enabled(statement, "/emote-utils"));
+                assertEquals(1, enabled(statement, "/backend-support"));
+                assertEquals(1, enabled(statement, "/calculator"));
+            }
+        }
+    }
+
+    @Test void productionAndUnspecifiedProfilesRetainExistingFeatureDefaults() throws Exception {
+        for (String profile : new String[]{"production", null, "local"}) {
+            try (var connection=DriverManager.getConnection("jdbc:sqlite::memory:")) {
+                ToolToggleDAO.ensureSchema(connection);
+                ToolToggleDAO.applyEnvironmentDefaults(connection, profile);
+                try(var statement=connection.createStatement()) {
+                    assertEquals(0, enabled(statement, "/emote-utils"), profile);
+                    assertEquals(0, enabled(statement, "/backend-support"), profile);
+                }
+            }
+        }
+    }
+
     @Test void initializationDisablesOnlyNewToolAndPreservesBothAdminChoices() throws Exception {
         try (var connection=DriverManager.getConnection("jdbc:sqlite::memory:")) {
             ToolToggleDAO.ensureSchema(connection);
@@ -20,6 +81,13 @@ class AvailabilityTest {
                     assertTrue(rows.next());assertEquals("/emote-utils",rows.getString(1));assertFalse(rows.next());
                 }
             }
+        }
+    }
+
+    private static int enabled(java.sql.Statement statement, String path) throws Exception {
+        try(var rows=statement.executeQuery("select enabled from tool_toggles where tool_path='"+path+"'")) {
+            assertTrue(rows.next());
+            return rows.getInt(1);
         }
     }
 }

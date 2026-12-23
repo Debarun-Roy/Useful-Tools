@@ -635,7 +635,7 @@ export const fetchUnits =
 // ─────────────────────────────────────────────────────────────
 
 export const fetchToolStatus =
-  () => request('/tools/status')
+  (signal) => request('/tools/status', { signal })
 
 export const fetchAdminUsers =
   () => request('/admin/users')

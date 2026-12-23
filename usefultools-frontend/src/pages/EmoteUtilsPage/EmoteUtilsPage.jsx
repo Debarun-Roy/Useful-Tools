@@ -39,7 +39,7 @@ function Catalog({ isGuest, onStart }) {
   const [dialog, setDialog] = useState(null)
   const [feedback, setFeedback] = useState('')
   const life = useRef(null), copySequence = useRef(0), heading = useRef(null), pageFocus = useRef(false)
-  const version = useRef(null), visited = useRef(false)
+  const version = useRef(null), visited = useRef(false), metadataCache = useRef(new Map())
   const key = `${canonical}|${attempt}`
   const active = state.key === key ? state : { status: 'loading' }
   useEffect(() => {
@@ -55,10 +55,15 @@ function Catalog({ isGuest, onStart }) {
       setDialog(null); setFeedback(''); copySequence.current++
       setState({ key, status: 'loading' })
       try {
-        const metadata = await fetchEmoteCategories({ type: q.type, includeAlternates: String(q.includeAlternates) }, controller.signal)
-        if (!current()) return
-        if (!metadata.data?.success) throw metadata
-        const meta = metadata.data.data
+        const metadataKey = `${q.type}|${q.includeAlternates}`
+        let meta = metadataCache.current.get(metadataKey)
+        if (!meta) {
+          const metadata = await fetchEmoteCategories({ type: q.type, includeAlternates: String(q.includeAlternates) }, controller.signal)
+          if (!current()) return
+          if (!metadata.data?.success) throw metadata
+          meta = metadata.data.data
+          metadataCache.current.set(metadataKey, meta)
+        }
         const category = meta.categories.find(c => c.id === q.category)
         if (q.category && !category || q.subgroup && !category?.subgroups.some(s => s.id === q.subgroup)) {
           setNotice('The filters were reset because that category is no longer available.')
@@ -82,7 +87,7 @@ function Catalog({ isGuest, onStart }) {
           const fresh = await fetchEmoteCategories({ type: q.type, includeAlternates: String(q.includeAlternates) }, controller.signal)
           if (!current()) return
           if (!fresh.data?.success) throw fresh
-          Object.assign(meta, fresh.data.data); version.current = meta.catalogVersion
+          meta = fresh.data.data; metadataCache.current.set(metadataKey, meta); version.current = meta.catalogVersion
           response = await fetchEmoteCatalog(catalogParams(q, meta.catalogVersion), controller.signal)
           if (!current()) return
         }

@@ -60,12 +60,26 @@ public class DatabaseInitializer implements ServletContextListener {
 
     /** Idempotently initializes application tables while preserving existing rows. */
     static void initializeDatabase(Connection conn) throws SQLException {
+        initializeDatabase(conn, System.getenv("UT_PROFILE"));
+    }
+
+    static void initializeDatabase(Connection conn, String profile) throws SQLException {
         common.dao.ToolToggleDAO.ensureSchema(conn);
         var initializer = new DatabaseInitializer();
         initializer.createRegexPatternsTable(conn);
         initializer.createSchemaTemplatesTable(conn);
         initializer.createToolRecommendationsTable(conn);
         initializer.createUnitsTable(conn);
+
+        if ("staging".equalsIgnoreCase(profile == null ? "" : profile.trim())) {
+            // Stage uses the same pinned migrations and packaged catalog as the
+            // isolated local runner. Production keeps its operator-only lifecycle.
+            emotes.CatalogSeed.load();
+            emotes.EmoteMigration.migrate(conn);
+            emotes.PrivateMigration.migrate(conn);
+            emotes.CatalogImport.install(conn);
+        }
+        common.dao.ToolToggleDAO.applyEnvironmentDefaults(conn, profile);
     }
 
     /**

@@ -2,9 +2,12 @@ package common.startup;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
+import java.util.List;
+import java.util.Map;
 import java.sql.DriverManager;
 
 import org.junit.jupiter.api.Test;
@@ -43,6 +46,51 @@ class DatabaseInitializerTest {
                  var rows = statement.executeQuery("SELECT COUNT(*) FROM units")) {
                 assertTrue(rows.next());
                 assertEquals(seededUnits, rows.getInt(1));
+            }
+        }
+    }
+
+    @Test
+    void stagingStartupInstallsCatalogAndEnablesOnlyTheStagingFeatures() throws Exception {
+        var file = directory.resolve("staging.db");
+        try (var connection = DriverManager.getConnection("jdbc:sqlite:" + file)) {
+            DatabaseInitializer.initializeDatabase(connection, "staging");
+
+            try (var statement = connection.createStatement();
+                 var rows = statement.executeQuery("SELECT tool_path, enabled FROM tool_toggles")) {
+                var toggles = new java.util.HashMap<String, Integer>();
+                while (rows.next()) toggles.put(rows.getString(1), rows.getInt(2));
+                assertEquals(1, toggles.get("/emote-utils"));
+                assertEquals(1, toggles.get("/backend-support"));
+                assertEquals(1, toggles.get("/calculator"));
+            }
+        }
+
+        var result = new emotes.EmoteService(() -> DriverManager.getConnection("jdbc:sqlite:" + file))
+                .read("Guest User", "guest", "type=all", true);
+        assertInstanceOf(Map.class, result);
+        Map<?, ?> categories = (Map<?, ?>) result;
+        assertEquals(emotes.CatalogSeed.VERSION, categories.get("catalogVersion"));
+        assertInstanceOf(List.class, categories.get("categories"));
+        assertFalse(((List<?>) categories.get("categories")).isEmpty());
+    }
+
+    @Test
+    void productionStartupKeepsFeatureDefaultsDisabledAndDoesNotInstallEmoteData() throws Exception {
+        var file = directory.resolve("production.db");
+        try (var connection = DriverManager.getConnection("jdbc:sqlite:" + file)) {
+            DatabaseInitializer.initializeDatabase(connection, "production");
+            try (var statement = connection.createStatement();
+                 var rows = statement.executeQuery("SELECT tool_path, enabled FROM tool_toggles WHERE tool_path IN ('/emote-utils','/backend-support')")) {
+                var toggles = new java.util.HashMap<String, Integer>();
+                while (rows.next()) toggles.put(rows.getString(1), rows.getInt(2));
+                assertEquals(0, toggles.get("/emote-utils"));
+                assertEquals(0, toggles.get("/backend-support"));
+            }
+            try (var statement = connection.createStatement();
+                 var rows = statement.executeQuery("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='emote_catalog_active'")) {
+                assertTrue(rows.next());
+                assertEquals(0, rows.getInt(1));
             }
         }
     }

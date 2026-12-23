@@ -37,24 +37,23 @@ public final class BackendSupportController extends HttpServlet {
             Responses.fail(response,503,"TOOL_UNAVAILABLE");
             return;
         }
-        boolean enabled = state == Availability.ENABLED;
-        boolean preview = state == Availability.DISABLED && admin(request);
-        boolean allowed = enabled || preview;
+        BackendSupportAccessPolicy.Snapshot capabilities = BackendSupportAccessPolicy.resolve(
+                state, (String) request.getAttribute("username"), (String) request.getAttribute("role"));
         JsonObject catalog = Contracts.catalog();
         JsonObject access = new JsonObject();
-        access.addProperty("enabled",enabled);
-        access.addProperty("configured",state != Availability.ABSENT);
-        access.addProperty("adminPreview",preview);
-        access.addProperty("sampleOnly",guest(request));
-        access.addProperty("canValidate",allowed);
-        access.addProperty("canCustom",allowed && !guest(request));
+        access.addProperty("enabled",capabilities.enabled());
+        access.addProperty("configured",capabilities.configured());
+        access.addProperty("adminPreview",capabilities.adminPreview());
+        access.addProperty("sampleOnly",capabilities.sampleOnly());
+        access.addProperty("canValidate",capabilities.canValidate());
+        access.addProperty("canCustom",capabilities.canCustom());
         catalog.add("access",access);
         JsonObject generation = new JsonObject();
         generation.addProperty("schemaVersion",SchemaGeneration.VERSION);
         generation.addProperty("templateVersion",SchemaGeneration.TEMPLATE);
         generation.addProperty("module","schema");
-        generation.addProperty("canGenerate",allowed && !guest(request));
-        generation.addProperty("canExport",allowed && !guest(request));
+        generation.addProperty("canGenerate",capabilities.canGenerate());
+        generation.addProperty("canExport",capabilities.canExport());
         generation.add("targets",new Gson().toJsonTree(List.of("sqlite","postgresql")));
         catalog.add("generation",generation);
         JsonArray modules=new JsonArray();
@@ -63,8 +62,8 @@ public final class BackendSupportController extends HttpServlet {
             capability.addProperty("module",module);
             capability.addProperty("schemaVersion",B3Generation.VERSION);
             capability.addProperty("templateVersion",module+"-0.3.0-b3");
-            capability.addProperty("canGenerate",allowed&&!guest(request));
-            capability.addProperty("canExport",allowed&&!guest(request));
+            capability.addProperty("canGenerate",capabilities.canGenerate());
+            capability.addProperty("canExport",capabilities.canExport());
             capability.add("targets",new Gson().toJsonTree(List.of("sqlite","postgresql")));
             if(module.equals("evaluator"))
                 capability.addProperty("rulesetVersion",B3Generation.RULESET);
@@ -79,20 +78,20 @@ public final class BackendSupportController extends HttpServlet {
         etl.addProperty("module","etl");
         etl.addProperty("schemaVersion",EtlGeneration.VERSION);
         etl.addProperty("templateVersion",EtlGeneration.TEMPLATE);
-        etl.addProperty("canGenerate",allowed&&!guest(request));etl.addProperty("canExport",allowed&&!guest(request));
+        etl.addProperty("canGenerate",capabilities.canGenerate());etl.addProperty("canExport",capabilities.canExport());
         etl.add("targets",new Gson().toJsonTree(List.of("sqlite","postgresql")));
         etl.add("supported",new Gson().toJsonTree(List.of("local CSV and JSON arrays","typed mappings","insert and explicit-key upsert","batch transactions and rejects","validation-only dry run","external post-commit checkpoint and replay policy")));
         modules.add(etl);
         JsonObject auth=new JsonObject();
         auth.addProperty("module","rest");auth.addProperty("schemaVersion",AuthGeneration.VERSION);auth.addProperty("templateVersion",AuthGeneration.TEMPLATE);
-        auth.addProperty("canGenerate",allowed&&!guest(request));auth.addProperty("canExport",allowed&&!guest(request));
+        auth.addProperty("canGenerate",capabilities.canGenerate());auth.addProperty("canExport",capabilities.canExport());
         auth.add("targets",new Gson().toJsonTree(List.of("java","python")));auth.add("databases",new Gson().toJsonTree(List.of("sqlite","postgresql")));
         auth.add("supported",new Gson().toJsonTree(List.of("required core auth","optional profile","reCAPTCHA v3 or explicit off","standalone Maven WAR")));
         auth.addProperty("pythonAvailable",true);
         auth.add("python",new Gson().toJsonTree(Map.of("schemaVersion",PythonAuthGeneration.VERSION,"templateVersion",PythonAuthGeneration.TEMPLATE,"target","python","framework","FastAPI","pythonVersion","3.14","workers",1,"sessionStore","Redis")));modules.add(auth);
         catalog.add("generationModules",modules);
-        catalog.getAsJsonObject("operations").addProperty("validate",allowed);
-        catalog.getAsJsonObject("operations").addProperty("preview",allowed);
+        catalog.getAsJsonObject("operations").addProperty("validate",capabilities.canValidate());
+        catalog.getAsJsonObject("operations").addProperty("preview",capabilities.canValidate());
         Responses.send(response,200,ApiResponse.ok(catalog));
     }
     @Override protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {

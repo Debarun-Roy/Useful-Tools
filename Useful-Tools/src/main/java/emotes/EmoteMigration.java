@@ -4,7 +4,7 @@ import java.sql.*;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 
-/** Explicit lifecycle only: never invoked by a read request or deployment listener. */
+/** Staging startup and explicit maintenance only; never invoked by a read request. */
 public final class EmoteMigration {
     @FunctionalInterface interface Checkpoint { void hit(String point) throws SQLException; }
     static final Checkpoint NONE = point -> { };
