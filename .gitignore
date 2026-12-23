@@ -70,6 +70,9 @@ test-output/
 # Common generated tooling directories (keep similarly named source directories tracked).
 **/build/
 **/out/
+**/*.bak
+*.swp
+*.orig
 **/logs/
 **/tmp/
 **/temp/
@@ -92,6 +95,8 @@ test-output/
 *.db-wal
 *.db-shm
 *.db-journal
+*.sqlite
+*.sqlite3
 /.local/**/*.db
 /.local/backups/
 

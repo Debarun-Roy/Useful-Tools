@@ -30,6 +30,9 @@
 **/*.log
 **/*.tmp
 **/*.temp
+**/*.bak
+**/*.swp
+**/*.orig
 **/*.db
 **/*.sqlite
 **/*.sqlite3

@@ -74,10 +74,19 @@ public class DatabaseInitializer implements ServletContextListener {
         if ("staging".equalsIgnoreCase(profile == null ? "" : profile.trim())) {
             // Stage uses the same pinned migrations and packaged catalog as the
             // isolated local runner. Production keeps its operator-only lifecycle.
-            emotes.CatalogSeed.load();
-            emotes.EmoteMigration.migrate(conn);
-            emotes.PrivateMigration.migrate(conn);
-            emotes.CatalogImport.install(conn);
+            try {
+                emotes.CatalogSeed.load();
+                System.out.println("[DatabaseInitializer] ✓ staging EmoteUtils catalog validated");
+                emotes.EmoteMigration.migrate(conn);
+                System.out.println("[DatabaseInitializer] ✓ staging EmoteUtils catalog migration complete");
+                emotes.PrivateMigration.migrate(conn);
+                System.out.println("[DatabaseInitializer] ✓ staging EmoteUtils private migration complete");
+                emotes.CatalogImport.install(conn);
+                System.out.println("[DatabaseInitializer] ✓ staging EmoteUtils catalog import complete");
+            } catch (SQLException e) {
+                throw new SQLException("Staging EmoteUtils initialization failed: " + e.getMessage()
+                        + "; existing database data was not reset", e);
+            }
         }
         common.dao.ToolToggleDAO.applyEnvironmentDefaults(conn, profile);
     }

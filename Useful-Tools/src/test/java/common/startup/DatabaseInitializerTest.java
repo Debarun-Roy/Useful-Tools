@@ -55,6 +55,7 @@ class DatabaseInitializerTest {
         var file = directory.resolve("staging.db");
         try (var connection = DriverManager.getConnection("jdbc:sqlite:" + file)) {
             DatabaseInitializer.initializeDatabase(connection, "staging");
+            DatabaseInitializer.initializeDatabase(connection, "staging");
 
             try (var statement = connection.createStatement();
                  var rows = statement.executeQuery("SELECT tool_path, enabled FROM tool_toggles")) {

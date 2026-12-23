@@ -55,7 +55,9 @@ public final class CatalogSeed {
             }
             require(counts.equals(Map.of("fully-qualified",3944,"component",9,"minimally-qualified",1029,"unqualified",243,"ascii",38,"kaomoji",53,"symbol",53)));
             return new CatalogSeed(all);
-        } catch(RuntimeException e) { throw new SQLException("Pinned catalog validation failed"); }
+        } catch(RuntimeException e) {
+            throw new SQLException("Pinned catalog validation failed: " + safeMessage(e), e);
+        }
     }
     private static List<Entry> parse(byte[] bytes) {
         List<Entry> result=new ArrayList<>();
@@ -77,8 +79,15 @@ public final class CatalogSeed {
     private static void require(boolean value) { if(!value) throw new IllegalArgumentException("Invalid pinned catalog"); }
     static byte[] resource(String name) throws SQLException {
         try(var in=CatalogSeed.class.getResourceAsStream(name)) {
-            if(in==null) throw new SQLException("Required packaged resource missing");return in.readAllBytes();
-        } catch(java.io.IOException e) { throw new SQLException("Packaged resource unreadable"); }
+            if(in==null) throw new SQLException("Required packaged resource missing: " + name);
+            return in.readAllBytes();
+        } catch(java.io.IOException e) {
+            throw new SQLException("Packaged resource unreadable: " + name, e);
+        }
+    }
+    private static String safeMessage(RuntimeException e) {
+        String message=e.getMessage();
+        return message==null || message.isBlank() ? e.getClass().getSimpleName() : message;
     }
     static String sha(byte[] b) {
         try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(b));}
