@@ -62,7 +62,8 @@ class EmoteTest {
     }
     @Test void resourcesRejectEveryAlterationAndMissingLicense() throws Exception {
         for(String file:List.of("manifest.json","emoji-17.0.json","text-and-symbols.json","sources/emoji-test-17.0.txt","sources/UNICODE-LICENSE.txt")) {
-            assertThrows(SQLException.class,()->CatalogSeed.load(n->{byte[] b=CatalogSeed.resource("/emotes/catalog/"+n);if(n.equals(file))b[0]^=1;return b;}));
+            SQLException error=assertThrows(SQLException.class,()->CatalogSeed.load(n->{byte[] b=CatalogSeed.resource("/emotes/catalog/"+n);if(n.equals(file))b[0]^=1;return b;}));
+            assertTrue(error.getMessage().contains(file.equals("manifest.json") ? "Catalog manifest SHA-256 mismatch" : file));
         }
         assertThrows(SQLException.class,()->CatalogSeed.load(n->{if(n.endsWith("LICENSE.txt"))throw new SQLException("missing");return CatalogSeed.resource("/emotes/catalog/"+n);}));
         assertThrows(SQLException.class,()->CatalogSeed.resource("/emotes/catalog/missing-regression-resource.json"));

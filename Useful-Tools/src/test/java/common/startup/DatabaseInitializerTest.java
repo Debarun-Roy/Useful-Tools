@@ -56,6 +56,7 @@ class DatabaseInitializerTest {
         try (var connection = DriverManager.getConnection("jdbc:sqlite:" + file)) {
             DatabaseInitializer.initializeDatabase(connection, "staging");
             DatabaseInitializer.initializeDatabase(connection, "staging");
+            assertTrue(emotes.CatalogImport.isInstalledAndActive(connection));
 
             try (var statement = connection.createStatement();
                  var rows = statement.executeQuery("SELECT tool_path, enabled FROM tool_toggles")) {
@@ -93,6 +94,7 @@ class DatabaseInitializerTest {
                 assertTrue(rows.next());
                 assertEquals(0, rows.getInt(1));
             }
+            assertFalse(emotes.CatalogImport.isInstalledAndActive(connection));
         }
     }
 }

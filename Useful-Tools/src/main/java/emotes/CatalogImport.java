@@ -9,6 +9,31 @@ public final class CatalogImport {
     private static final Gson JSON=new Gson();
     record Category(String kind,String id,String parent,String label,int order) { }
     private CatalogImport() { }
+    /**
+     * Reports whether this persistent database already contains a complete,
+     * validated, and active pinned catalog. Used only as a staged startup
+     * fallback: a catalog resource problem must not invalidate valid database
+     * state that was previously imported and activated successfully.
+     */
+    public static boolean isInstalledAndActive(Connection c) throws SQLException {
+        try(Statement tables=c.createStatement();
+            ResultSet rs=tables.executeQuery("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='emote_catalog_active'")) {
+            if(!rs.next() || rs.getInt(1)!=1) return false;
+        }
+        try(PreparedStatement p=c.prepareStatement(
+                "SELECT v.source_manifest_hash,v.state,count(e.entry_id) "
+                +"FROM emote_catalog_active a "
+                +"JOIN emote_catalog_version v ON v.version=a.version "
+                +"LEFT JOIN emote_catalog_entry e ON e.version=v.version "
+                +"WHERE v.version=(SELECT version FROM emote_catalog_active WHERE singleton_key=1) "
+                +"GROUP BY v.source_manifest_hash,v.state");
+            ResultSet rs=p.executeQuery()) {
+            if(!rs.next()) return false;
+            return CatalogSeed.MANIFEST.equals(rs.getString(1))
+                    && "validated".equals(rs.getString(2))
+                    && rs.getInt(3)==5369;
+        }
+    }
     public static void install(Connection c) throws SQLException { install(c,CatalogSeed.load(),CatalogSeed.VERSION,EmoteMigration.NONE); }
     static void install(Connection c,CatalogSeed seed,String version,EmoteMigration.Checkpoint check) throws SQLException {
         EmoteDb.configure(c);

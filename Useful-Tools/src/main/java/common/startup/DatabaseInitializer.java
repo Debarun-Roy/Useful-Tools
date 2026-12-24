@@ -82,14 +82,24 @@ public class DatabaseInitializer implements ServletContextListener {
             // Stage uses the same pinned migrations and packaged catalog as the
             // isolated local runner. Production keeps its operator-only lifecycle.
             try {
-                emotes.CatalogSeed.load();
-                System.out.println("[DatabaseInitializer] ✓ staging EmoteUtils catalog validated");
                 emotes.EmoteMigration.migrate(conn);
                 System.out.println("[DatabaseInitializer] ✓ staging EmoteUtils catalog migration complete");
                 emotes.PrivateMigration.migrate(conn);
                 System.out.println("[DatabaseInitializer] ✓ staging EmoteUtils private migration complete");
-                emotes.CatalogImport.install(conn);
-                System.out.println("[DatabaseInitializer] ✓ staging EmoteUtils catalog import complete");
+                try {
+                    emotes.CatalogSeed.load();
+                    System.out.println("[DatabaseInitializer] ✓ staging EmoteUtils catalog validated");
+                    emotes.CatalogImport.install(conn);
+                    System.out.println("[DatabaseInitializer] ✓ staging EmoteUtils catalog import complete");
+                } catch (SQLException catalogError) {
+                    if (emotes.CatalogImport.isInstalledAndActive(conn)) {
+                        System.err.println("[DatabaseInitializer] WARNING: catalog resource validation failed, "
+                                + "but persistent staging database already contains a validated active catalog");
+                        catalogError.printStackTrace();
+                    } else {
+                        throw catalogError;
+                    }
+                }
             } catch (SQLException | RuntimeException e) {
                 String detail=e.getMessage();
                 if(detail==null || detail.isBlank()) detail=e.getClass().getSimpleName();

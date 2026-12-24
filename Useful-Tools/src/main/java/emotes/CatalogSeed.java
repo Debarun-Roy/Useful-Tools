@@ -20,12 +20,24 @@ public final class CatalogSeed {
     public static CatalogSeed load() throws SQLException { return load(n -> resource("/emotes/catalog/"+n)); }
     static CatalogSeed load(Resources resources) throws SQLException {
         try {
-            byte[] manifest=resources.read("manifest.json"); require(sha(manifest).equals(MANIFEST));
+            byte[] manifest=resources.read("manifest.json");
+            String manifestHash=sha(manifest);
+            if(!manifestHash.equals(MANIFEST)) {
+                throw new SQLException("Catalog manifest SHA-256 mismatch: expected="+MANIFEST+", actual="+manifestHash);
+            }
             JsonObject m=JsonParser.parseString(new String(manifest,StandardCharsets.UTF_8)).getAsJsonObject();
-            require(VERSION.equals(m.get("catalogVersion").getAsString()));
+            if(!VERSION.equals(m.get("catalogVersion").getAsString())) {
+                throw new SQLException("Catalog manifest version mismatch: expected="+VERSION);
+            }
             Map<String,byte[]> bytes=new HashMap<>();
             for(var d:m.getAsJsonObject("sha256").entrySet()) {
-                byte[] b=resources.read(d.getKey());require(sha(b).equals(d.getValue().getAsString()));bytes.put(d.getKey(),b);
+                byte[] b=resources.read(d.getKey());
+                String actual=sha(b);
+                if(!actual.equals(d.getValue().getAsString())) {
+                    throw new SQLException("Catalog resource SHA-256 mismatch: "+d.getKey()
+                            +", expected="+d.getValue().getAsString()+", actual="+actual);
+                }
+                bytes.put(d.getKey(),b);
             }
             require(bytes.size()==4 && bytes.get("sources/UNICODE-LICENSE.txt").length>0);
             List<Entry> unicode=parse(bytes.get("emoji-17.0.json"));
