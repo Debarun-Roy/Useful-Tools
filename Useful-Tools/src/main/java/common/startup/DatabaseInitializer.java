@@ -91,7 +91,7 @@ public class DatabaseInitializer implements ServletContextListener {
                     System.out.println("[DatabaseInitializer] ✓ staging EmoteUtils catalog validated");
                     emotes.CatalogImport.install(conn);
                     System.out.println("[DatabaseInitializer] ✓ staging EmoteUtils catalog import complete");
-                } catch (SQLException catalogError) {
+                } catch (SQLException | RuntimeException catalogError) {
                     if (emotes.CatalogImport.isInstalledAndActive(conn)) {
                         System.err.println("[DatabaseInitializer] WARNING: catalog resource validation failed, "
                                 + "but persistent staging database already contains a validated active catalog");
