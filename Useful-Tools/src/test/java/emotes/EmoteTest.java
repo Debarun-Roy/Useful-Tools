@@ -60,6 +60,24 @@ class EmoteTest {
             assertInstanceOf(List.class,first.get("subgroups"));
         }
     }
+    @Test void catalogLoadsIdenticallyWithLfOrCrlfCheckout() throws Exception {
+        var packaged=CatalogSeed.load().entries();
+        for(String eol:List.of("\n","\r\n")) {
+            var seed=CatalogSeed.load(n->new String(CatalogSeed.resource("/emotes/catalog/"+n),StandardCharsets.UTF_8)
+                    .replace("\r\n","\n").replace("\n",eol).getBytes(StandardCharsets.UTF_8));
+            assertEquals(packaged,seed.entries());
+        }
+    }
+    @Test void databaseSeededWithEarlierCrlfManifestHashStaysInstalled() throws Exception {
+        try(var c=open("crlf-manifest")){setup(c);
+            sql(c,"UPDATE emote_catalog_version SET source_manifest_hash='e88ec5396124d15663c7314b78802b99f8b832aed6df0a9e11b11b420faa3661'");
+            assertTrue(CatalogImport.isInstalledAndActive(c));
+            CatalogImport.install(c);CatalogImport.activate(c,CatalogSeed.VERSION);
+            sql(c,"UPDATE emote_catalog_version SET source_manifest_hash='"+"a".repeat(64)+"'");
+            assertFalse(CatalogImport.isInstalledAndActive(c));
+            assertThrows(SQLException.class,()->CatalogImport.install(c));
+        }
+    }
     @Test void resourcesRejectEveryAlterationAndMissingLicense() throws Exception {
         for(String file:List.of("manifest.json","emoji-17.0.json","text-and-symbols.json","sources/emoji-test-17.0.txt","sources/UNICODE-LICENSE.txt")) {
             SQLException error=assertThrows(SQLException.class,()->CatalogSeed.load(n->{byte[] b=CatalogSeed.resource("/emotes/catalog/"+n);if(n.equals(file))b[0]^=1;return b;}));

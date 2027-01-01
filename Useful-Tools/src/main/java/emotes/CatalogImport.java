@@ -29,7 +29,7 @@ public final class CatalogImport {
                 +"GROUP BY v.source_manifest_hash,v.state");
             ResultSet rs=p.executeQuery()) {
             if(!rs.next()) return false;
-            return CatalogSeed.MANIFEST.equals(rs.getString(1))
+            return CatalogSeed.isPinnedManifest(rs.getString(1))
                     && "validated".equals(rs.getString(2))
                     && rs.getInt(3)==5369;
         }
@@ -41,7 +41,7 @@ public final class CatalogImport {
             EmoteMigration.verifyInstalled(c);
             boolean exists=false;
             try(PreparedStatement p=c.prepareStatement("SELECT source_manifest_hash FROM emote_catalog_version WHERE version=?")) {
-                p.setString(1,version);try(ResultSet rs=p.executeQuery()) { if(rs.next()) { exists=true; if(!CatalogSeed.MANIFEST.equals(rs.getString(1))) throw new SQLException("Catalog version content conflict"); } }
+                p.setString(1,version);try(ResultSet rs=p.executeQuery()) { if(rs.next()) { exists=true; if(!CatalogSeed.isPinnedManifest(rs.getString(1))) throw new SQLException("Catalog version content conflict"); } }
             }
             if(!exists) {
                 try(PreparedStatement p=c.prepareStatement("INSERT INTO emote_catalog_version VALUES(?,?,?,'staged')")) {
@@ -75,7 +75,7 @@ public final class CatalogImport {
             EmoteMigration.verifyInstalled(c);
             validate(c,seed,version);
             try(PreparedStatement p=c.prepareStatement("SELECT state,source_manifest_hash FROM emote_catalog_version WHERE version=?")) {
-                p.setString(1,version);try(ResultSet rs=p.executeQuery()) {if(!rs.next() || !"validated".equals(rs.getString(1)) || !CatalogSeed.MANIFEST.equals(rs.getString(2))) throw new SQLException("Catalog not validated");}
+                p.setString(1,version);try(ResultSet rs=p.executeQuery()) {if(!rs.next() || !"validated".equals(rs.getString(1)) || !CatalogSeed.isPinnedManifest(rs.getString(2))) throw new SQLException("Catalog not validated");}
             }
             check.hit("activation");
             try(PreparedStatement p=c.prepareStatement("INSERT INTO emote_catalog_active VALUES(1,?) ON CONFLICT(singleton_key) DO UPDATE SET version=excluded.version WHERE version<>excluded.version")) {p.setString(1,version);p.executeUpdate();}
