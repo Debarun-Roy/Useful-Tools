@@ -83,6 +83,8 @@ public class DatabaseInitializer implements ServletContextListener {
         initializer.createToolRecommendationsTable(conn);
         initializer.createUnitsTable(conn);
 
+        ensureUniqueUsernames(conn);
+
         if ("staging".equalsIgnoreCase(profile == null ? "" : profile.trim())) {
             // Stage uses the same pinned migrations and packaged catalog as the
             // isolated local runner. Production keeps its operator-only lifecycle.
@@ -113,6 +115,32 @@ public class DatabaseInitializer implements ServletContextListener {
             }
         }
         common.dao.ToolToggleDAO.applyEnvironmentDefaults(conn, profile);
+    }
+
+    /**
+     * Registration needs a unique username key, which databases created by
+     * earlier versions lack. Adds only that index; account rows are never
+     * changed. If existing accounts conflict, nothing is changed and only
+     * registration stays unavailable, so the rest of the site keeps running.
+     */
+    private static void ensureUniqueUsernames(Connection conn) throws SQLException {
+        try (PreparedStatement table = conn.prepareStatement(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='user_table'");
+             ResultSet rs = table.executeQuery()) {
+            if (!rs.next()) return; // UserDAO creates new account tables with the key.
+        }
+        if (emotes.AccountKey.compatible(conn)) return;
+        try {
+            emotes.EmoteDb.configure(conn);
+            emotes.EmoteDb.transaction(conn, true, () -> {
+                emotes.AccountKey.ensure(conn);
+                return null;
+            });
+            System.out.println("[DatabaseInitializer] ✓ unique username key added to user_table");
+        } catch (SQLException | RuntimeException e) {
+            System.err.println("[DatabaseInitializer] WARNING: new registrations are unavailable, "
+                    + "because the unique username key could not be added: " + e.getMessage());
+        }
     }
 
     /**

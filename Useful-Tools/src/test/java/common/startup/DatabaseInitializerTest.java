@@ -97,4 +97,43 @@ class DatabaseInitializerTest {
             assertFalse(emotes.CatalogImport.isInstalledAndActive(connection));
         }
     }
+
+    @Test
+    void productionStartupAddsUsernameKeyToExistingAccountsWithoutChangingThem() throws Exception {
+        try (var connection = accounts("existing.db", "('Case','one'),('case','two')")) {
+            assertFalse(emotes.AccountKey.compatible(connection));
+            DatabaseInitializer.initializeDatabase(connection, "production");
+            DatabaseInitializer.initializeDatabase(connection, "production");
+            assertTrue(emotes.AccountKey.compatible(connection));
+            assertEquals("Case=one,case=two", accountRows(connection));
+            assertFalse(emotes.CatalogImport.isInstalledAndActive(connection));
+        }
+    }
+
+    @Test
+    void duplicateAccountsKeepProductionRunningWithoutTheUsernameKey() throws Exception {
+        try (var connection = accounts("duplicates.db", "('same','one'),('same','two')")) {
+            DatabaseInitializer.initializeDatabase(connection, "production");
+            assertFalse(emotes.AccountKey.compatible(connection));
+            assertEquals("same=one,same=two", accountRows(connection));
+            assertTrue(connection.getAutoCommit());
+        }
+    }
+
+    private java.sql.Connection accounts(String name, String rows) throws Exception {
+        var connection = DriverManager.getConnection("jdbc:sqlite:" + directory.resolve(name));
+        try (var statement = connection.createStatement()) {
+            statement.execute("CREATE TABLE user_table (username VARCHAR(500) NOT NULL, hashed_password VARCHAR(5000) NOT NULL)");
+            statement.execute("INSERT INTO user_table VALUES " + rows);
+        }
+        return connection;
+    }
+
+    private static String accountRows(java.sql.Connection connection) throws Exception {
+        try (var statement = connection.createStatement();
+             var rows = statement.executeQuery("SELECT group_concat(username || '=' || hashed_password) FROM (SELECT * FROM user_table ORDER BY rowid)")) {
+            rows.next();
+            return rows.getString(1);
+        }
+    }
 }

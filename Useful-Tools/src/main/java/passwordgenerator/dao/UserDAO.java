@@ -127,7 +127,7 @@ public class UserDAO {
         try (Connection conn = DatabaseUtils.getSQLite3Connection(false)) {
             if (conn == null) return RegistrationResult.UNAVAILABLE;
             ensureUserProfileSchema(conn);
-            // Existing unconstrained installs need the explicit operator prerequisite.
+            // DatabaseInitializer adds the key at startup unless existing accounts conflict.
             // Registration never performs that migration or pretends uniqueness exists.
             if (!emotes.AccountKey.compatible(conn)) return RegistrationResult.UNAVAILABLE;
             try (Statement statement = conn.createStatement()) { statement.execute("PRAGMA busy_timeout=3000"); }
