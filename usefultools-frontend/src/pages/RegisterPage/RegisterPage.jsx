@@ -2,6 +2,7 @@ import { useState }          from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useGoogleReCaptcha } from 'react-google-recaptcha-v3'
 import { registerUser }      from '../../api/apiClient'
+import { CaptchaError, requestCaptchaToken } from '../../auth/recaptcha'
 import AuthLayout            from '../../components/AuthLayout/AuthLayout'
 import RecoveryCodeReveal from '../../components/RecoveryCodeReveal/RecoveryCodeReveal'
 import styles                from './RegisterPage.module.css'
@@ -89,7 +90,7 @@ export default function RegisterPage() {
     setError('')
 
     try {
-      const recaptchaToken = await executeRecaptcha('register')
+      const recaptchaToken = await requestCaptchaToken(executeRecaptcha, 'register')
       const { data } = await registerUser(username.trim(), password, recaptchaToken)
 
       if (data.success) {
@@ -103,8 +104,10 @@ export default function RegisterPage() {
       } else {
         setError(getErrorMessage(data.errorCode))
       }
-    } catch {
-      setError('Could not reach the server. Please check that Tomcat is running.')
+    } catch (err) {
+      setError(err instanceof CaptchaError
+        ? err.message
+        : 'Could not reach the server. Please check that Tomcat is running.')
     } finally {
       setLoading(false)
     }

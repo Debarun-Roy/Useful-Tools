@@ -111,7 +111,7 @@ public class RecaptchaUtils {
 
             boolean success = body.has("success") && body.get("success").getAsBoolean();
             if (!success) {
-                logger.info("reCAPTCHA verification rejected");
+                logger.warning("reCAPTCHA verification rejected, error codes: " + body.get("error-codes"));
                 return false;
             }
 

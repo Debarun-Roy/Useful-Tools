@@ -6,6 +6,7 @@ import {
   verifyRecoveryCode,
   requestPasswordReset,
 } from '../../api/apiClient'
+import { CaptchaError, requestCaptchaToken } from '../../auth/recaptcha'
 import AuthLayout from '../../components/AuthLayout/AuthLayout'
 import RecoveryCodeReveal from '../../components/RecoveryCodeReveal/RecoveryCodeReveal'
 import styles      from './ForgotPasswordPage.module.css'
@@ -82,7 +83,7 @@ export default function ForgotPasswordPage() {
     setLoading(true)
 
     try {
-      const recaptchaToken = await executeRecaptcha('forgot_password')
+      const recaptchaToken = await requestCaptchaToken(executeRecaptcha, 'forgot_password')
       const { data } = await verifyForgotPasswordCaptcha(username.trim(), recaptchaToken)
 
       if (data.success) {
@@ -90,8 +91,10 @@ export default function ForgotPasswordPage() {
       } else {
         setError(getErrorMessage(data.errorCode, data.error))
       }
-    } catch {
-      setError('Could not reach the server. Please check that Tomcat is running.')
+    } catch (err) {
+      setError(err instanceof CaptchaError
+        ? err.message
+        : 'Could not reach the server. Please check that Tomcat is running.')
     } finally {
       setLoading(false)
     }
