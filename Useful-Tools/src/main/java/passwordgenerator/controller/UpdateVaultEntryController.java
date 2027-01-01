@@ -2,7 +2,6 @@ package passwordgenerator.controller;
 
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.logging.Logger;
 
@@ -19,9 +18,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import passwordgenerator.dao.UserPasswordDAO;
-import passwordgenerator.models.PasswordModel;
-import passwordgenerator.utilities.EncryptionUtils;
-import passwordgenerator.utilities.HashingUtils;
+import passwordgenerator.vault.VaultUnavailableException;
 
 /**
  * Re-encrypts and replaces a stored vault password for the authenticated user.
@@ -32,10 +29,6 @@ import passwordgenerator.utilities.HashingUtils;
  *
  * The body is JSON (not form-encoded) because servlet containers do not
  * reliably parse application/x-www-form-urlencoded for PUT requests.
- *
- * The DAOs use ON CONFLICT (username, platform) DO UPDATE, so calling
- * saveUserPasswordDetails() and saveEncryptionDetails() with new values
- * cleanly replaces the existing entry without a separate UPDATE statement.
  *
  * Username is read from the session only — never from the request body.
  *
@@ -101,20 +94,7 @@ public class UpdateVaultEntryController extends HttpServlet {
                 return;
             }
 
-            // Re-encrypt with a fresh RSA key pair and overwrite both tables.
-            PasswordModel pass = new PasswordModel();
-            pass.setUsername(username.trim());
-            pass.setPlatform(platform);
-
-            LinkedHashMap<String, String> encryption =
-                    EncryptionUtils.generateEncryptedPassword(password);
-            pass.setEncryptedPassword(encryption.get("encrypted_password"));
-            pass.setPrivateKey(encryption.get("private_key"));
-            pass.setHashedPassword(HashingUtils.generateHashedPassword(password));
-            pass.setCreatedDate(Instant.now());
-
-            UserPasswordDAO.saveUserPasswordDetails(pass);
-            UserPasswordDAO.saveEncryptionDetails(pass);
+            UserPasswordDAO.saveVaultEntry(username.trim(), platform, password);
             logger.info("Vault entry updated for user=" + username
                     + " platform=" + platform);
 
@@ -126,6 +106,8 @@ public class UpdateVaultEntryController extends HttpServlet {
             response.setStatus(HttpServletResponse.SC_OK);
             out.print(gson.toJson(ApiResponse.ok(data)));
 
+        } catch (VaultUnavailableException e) {
+            VaultErrors.unavailable(response, out, e);
         } catch (Exception e) {
             e.printStackTrace();
             response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);

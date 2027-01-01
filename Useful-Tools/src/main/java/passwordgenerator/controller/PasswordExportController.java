@@ -20,6 +20,7 @@ import jakarta.servlet.http.HttpSession;
 import passwordgenerator.dao.UserDAO;
 import passwordgenerator.dao.UserPasswordDAO;
 import passwordgenerator.utilities.VaultExportEncryptionUtils;
+import passwordgenerator.vault.VaultUnavailableException;
 
 /**
  * Creates an encrypted vault-export JSON payload for the logged-in user.
@@ -102,6 +103,8 @@ public class PasswordExportController extends HttpServlet {
             response.setStatus(HttpServletResponse.SC_OK);
             out.print(gson.toJson(ApiResponse.ok(data)));
 
+        } catch (VaultUnavailableException e) {
+            VaultErrors.unavailable(response, out, e);
         } catch (Exception e) {
             e.printStackTrace();
             response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);

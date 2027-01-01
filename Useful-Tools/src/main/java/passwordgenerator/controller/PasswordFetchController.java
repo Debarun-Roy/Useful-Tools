@@ -14,6 +14,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import passwordgenerator.dao.UserPasswordDAO;
+import passwordgenerator.vault.VaultUnavailableException;
 
 /**
  * Fetches stored passwords for the currently authenticated user.
@@ -59,7 +60,8 @@ public class PasswordFetchController extends HttpServlet {
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
 
-        try (PrintWriter out = response.getWriter()) {
+        PrintWriter out = response.getWriter();
+        try {
 
             // ── Read username from session — never from query parameters ────
             HttpSession session = request.getSession(false);
@@ -110,13 +112,13 @@ public class PasswordFetchController extends HttpServlet {
 
             out.flush();
 
+        } catch (VaultUnavailableException e) {
+            VaultErrors.unavailable(response, out, e);
         } catch (Exception e) {
             e.printStackTrace();
             response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            try (PrintWriter out = response.getWriter()) {
-                out.print(gson.toJson(ApiResponse.fail(
-                        "Failed to fetch passwords. Please try again.", "INTERNAL_ERROR")));
-            }
+            out.print(gson.toJson(ApiResponse.fail(
+                    "Failed to fetch passwords. Please try again.", "INTERNAL_ERROR")));
         }
     }
 }

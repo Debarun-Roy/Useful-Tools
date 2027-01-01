@@ -2,7 +2,6 @@ package passwordgenerator.controller;
 
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.logging.Logger;
 
@@ -17,9 +16,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import passwordgenerator.dao.UserPasswordDAO;
-import passwordgenerator.models.PasswordModel;
-import passwordgenerator.utilities.EncryptionUtils;
-import passwordgenerator.utilities.HashingUtils;
+import passwordgenerator.vault.VaultUnavailableException;
 
 /**
  * SECURITY FIX — username is now read from the HTTP session, not from the
@@ -48,7 +45,8 @@ public class SavePasswordDetailsController extends HttpServlet {
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
 
-        try (PrintWriter out = response.getWriter()) {
+        PrintWriter out = response.getWriter();
+        try {
 
             // ── Username from session only ───────────────────────────────────
             HttpSession session = request.getSession(false);
@@ -75,19 +73,7 @@ public class SavePasswordDetailsController extends HttpServlet {
                 return;
             }
 
-            PasswordModel pass = new PasswordModel();
-            pass.setUsername(username.trim());
-            pass.setPlatform(platform.trim());
-
-            LinkedHashMap<String, String> encryption =
-                    EncryptionUtils.generateEncryptedPassword(password);
-            pass.setEncryptedPassword(encryption.get("encrypted_password"));
-            pass.setPrivateKey(encryption.get("private_key"));
-            pass.setHashedPassword(HashingUtils.generateHashedPassword(password));
-            pass.setCreatedDate(Instant.now());
-
-            UserPasswordDAO.saveUserPasswordDetails(pass);
-            UserPasswordDAO.saveEncryptionDetails(pass);
+            UserPasswordDAO.saveVaultEntry(username.trim(), platform.trim(), password);
             logger.info("Password saved for user=" + username + " platform=" + platform);
 
             LinkedHashMap<String, String> data = new LinkedHashMap<>();
@@ -98,14 +84,14 @@ public class SavePasswordDetailsController extends HttpServlet {
             response.setStatus(HttpServletResponse.SC_OK);
             out.print(gson.toJson(ApiResponse.ok(data)));
 
+        } catch (VaultUnavailableException e) {
+            VaultErrors.unavailable(response, out, e);
         } catch (Exception e) {
             e.printStackTrace();
             logger.severe("Failed to save password: " + e.getMessage());
             response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            try (PrintWriter out = response.getWriter()) {
-                out.print(gson.toJson(ApiResponse.fail(
-                        "Failed to save the password. Please try again.", "INTERNAL_ERROR")));
-            }
+            out.print(gson.toJson(ApiResponse.fail(
+                    "Failed to save the password. Please try again.", "INTERNAL_ERROR")));
         }
     }
 }

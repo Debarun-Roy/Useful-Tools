@@ -6,60 +6,29 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 
-import common.DatabaseUtils;
 import common.UnifiedLogger;
+import emotes.EmoteDb;
 import passwordgenerator.models.PasswordModel;
 import passwordgenerator.utilities.DecryptionUtils;
+import passwordgenerator.vault.VaultCipher;
 
 /**
- * FIX 1 (package): Renamed from PasswordGenerator.DAO to passwordgenerator.dao.
+ * Stores vault entries and generated-password history.
  *
- * FIX 2 (JDBC indices): All pst.setXxx(0, ...) corrected to start at 1.
- *
- * FIX 3 (saveGeneratedPasswordDetails SQL): The original SQL listed 7 column
- *   names but only had 6 '?' placeholders. Added the missing 7th placeholder.
- *
- * FIX 4 (CRITICAL — encryption_table primary key):
- *   The original saveEncryptionDetails used ON CONFLICT (username), meaning
- *   there was ONE encryption row per user. Every time a new platform password
- *   was saved, a new RSA key pair was generated and the old private key was
- *   overwritten. This made every previously-saved platform's password permanently
- *   undecryptable — the private key needed to decrypt it no longer existed.
- *
- *   Fix: encryption_table now uses a composite primary key (username, platform).
- *   Each (user, platform) pair has its own RSA key pair. Re-saving a platform
- *   updates only that platform's key, leaving all others intact.
- *
- *   SCHEMA CHANGE REQUIRED — run this SQL once to recreate the table:
- *     DROP TABLE IF EXISTS encryption_table;
- *     CREATE TABLE encryption_table (
- *       username         TEXT NOT NULL,
- *       platform         TEXT NOT NULL,
- *       encrypted_password TEXT,
- *       private_key      TEXT,
- *       created_date     TEXT,
- *       PRIMARY KEY (username, platform)
- *     );
- *
- * FIX 5 (CRITICAL — wrong column in fetch queries):
- *   Both fetchUserPasswords and fetchUserPlatformPassword selected
- *   et.encrypted_password (from encryption_table — always the last-saved row)
- *   instead of pt.encrypted_password (from password_table — per-platform).
- *   Fixed to use pt.encrypted_password and et.private_key with the corrected
- *   join condition ON (et.username = pt.username AND et.platform = pt.platform).
- *
- * FIX 6 (fetchUserPasswords SQL column alias): "pt.platorm" typo corrected.
- *
- * FIX 7 (resource management): Connection/PreparedStatement/ResultSet always
- *   closed in finally blocks to prevent connection leaks.
- *
- * FIX 8 (logger): Single class-level logger instance instead of per-method.
+ * Passwords are encrypted by {@link VaultCipher} before they reach the
+ * database. Rows written by earlier versions (an RSA private key beside each
+ * entry, and generated passwords in plain text) stay readable until an operator
+ * runs {@link passwordgenerator.vault.VaultMigration}. New rows never use the
+ * old format, and saving an entry again removes its old key.
  */
 public class UserPasswordDAO {
 
@@ -73,7 +42,8 @@ public class UserPasswordDAO {
             + "special_character_count INTEGER, "
             + "lowercase_count INTEGER, "
             + "uppercase_count INTEGER, "
-            + "generated_timestamp TEXT NOT NULL"
+            + "generated_timestamp TEXT NOT NULL, "
+            + "encrypted INTEGER NOT NULL DEFAULT 0"
             + ");";
 
     private static final String CREATE_PASSWORD_TABLE_SQL =
@@ -142,6 +112,11 @@ public class UserPasswordDAO {
                         + "ADD COLUMN username TEXT NOT NULL DEFAULT '';");
                 logger.info("Added username column to generator_table for per-user history");
             }
+            if (!columns.contains("encrypted")) {
+                st.executeUpdate("ALTER TABLE generator_table "
+                        + "ADD COLUMN encrypted INTEGER NOT NULL DEFAULT 0;");
+                logger.info("Added encrypted column to generator_table");
+            }
         }
     }
 
@@ -198,326 +173,231 @@ public class UserPasswordDAO {
         }
     }
     
-    public static void saveGeneratedPasswordDetails(PasswordModel pass) {
-        Connection conn = null;
-        PreparedStatement pst = null;
+    /** Creates or upgrades every table that holds vault data. Changes no stored password. */
+    public static void ensureSchema(Connection conn) throws SQLException {
+        ensureGeneratorHistorySchema(conn);
+        ensurePasswordTableSchema(conn);
+        ensureEncryptionTableSchema(conn);
+        VaultCipher.ensureSchema(conn);
+    }
+
+    /** Opens a connection with the schema in place. Callers close it. */
+    private static Connection open() throws SQLException {
+        Connection conn = EmoteDb.open();
         try {
-            conn = DatabaseUtils.getSQLite3Connection();
-            logger.info("SQLite3 connection successful");
-            ensureGeneratorHistorySchema(conn);
-            // FIX: Was 6 placeholders for 7 columns — added the 7th '?'
-            String sql = "INSERT INTO generator_table "
-                    + "(username, password, number_count, special_character_count, "
-                    + "lowercase_count, uppercase_count, generated_timestamp) "
-                    + "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING;";
-            pst = conn.prepareStatement(sql);
-            pst.setString(1, pass.getUsername());
-            pst.setString(2, pass.getPassword());
-            pst.setInt(3, pass.getNumberCount());
-            pst.setInt(4, pass.getSpecialCharacterCount());
-            pst.setInt(5, pass.getLowercaseCount());
-            pst.setInt(6, pass.getUppercaseCount());
-            pst.setTimestamp(7, pass.getGeneratedTimestamp());
-            pst.executeUpdate();
-            logger.info("Generated password stored in database");
-        } catch (SQLException sqle) {
-            sqle.printStackTrace();
-        } finally {
-            DatabaseUtils.closeSQLConnection(conn, pst, null);
+            EmoteDb.transaction(conn, true, () -> { ensureSchema(conn); return null; });
+            return conn;
+        } catch (SQLException | RuntimeException e) {
+            conn.close();
+            throw e;
         }
     }
 
-    public static void saveUserPasswordDetails(PasswordModel pass) {
-        Connection conn = null;
-        PreparedStatement pst = null;
-        try {
-            conn = DatabaseUtils.getSQLite3Connection();
-            logger.info("SQLite3 connection successful");
-            ensurePasswordTableSchema(conn);
-            String sql = "INSERT INTO password_table "
+    public static void saveGeneratedPasswordDetails(PasswordModel pass) throws SQLException {
+        VaultCipher cipher = VaultCipher.fromEnvironment();
+        try (Connection conn = open()) {
+            saveGenerated(conn, cipher, pass);
+        }
+    }
+
+    static void saveGenerated(Connection conn, VaultCipher cipher, PasswordModel pass) throws SQLException {
+        EmoteDb.transaction(conn, true, () -> {
+            String encrypted = cipher.openOrCreateUserKey(conn, pass.getUsername())
+                    .encryptGenerated(pass.getPassword());
+            try (PreparedStatement pst = conn.prepareStatement("INSERT INTO generator_table "
+                    + "(username, password, number_count, special_character_count, "
+                    + "lowercase_count, uppercase_count, generated_timestamp, encrypted) "
+                    + "VALUES (?, ?, ?, ?, ?, ?, ?, 1)")) {
+                pst.setString(1, pass.getUsername());
+                pst.setString(2, encrypted);
+                pst.setInt(3, pass.getNumberCount());
+                pst.setInt(4, pass.getSpecialCharacterCount());
+                pst.setInt(5, pass.getLowercaseCount());
+                pst.setInt(6, pass.getUppercaseCount());
+                pst.setTimestamp(7, pass.getGeneratedTimestamp());
+                return pst.executeUpdate();
+            }
+        });
+    }
+
+    /** Creates or replaces the entry for this user and platform. */
+    public static void saveVaultEntry(String username, String platform, String password) throws SQLException {
+        VaultCipher cipher = VaultCipher.fromEnvironment();
+        try (Connection conn = open()) {
+            saveEntry(conn, cipher, username, platform, password);
+        }
+    }
+
+    static void saveEntry(Connection conn, VaultCipher cipher, String username, String platform, String password)
+            throws SQLException {
+        EmoteDb.transaction(conn, true, () -> {
+            String encrypted = cipher.openOrCreateUserKey(conn, username).encryptEntry(platform, password);
+            try (PreparedStatement pst = conn.prepareStatement("INSERT INTO password_table "
                     + "(username, platform, encrypted_password, hashed_password, created_date) "
-                    + "VALUES (?, ?, ?, ?, ?) "
+                    + "VALUES (?, ?, ?, '', ?) "
                     + "ON CONFLICT (username, platform) DO UPDATE SET "
                     + "encrypted_password = excluded.encrypted_password, "
                     + "hashed_password = excluded.hashed_password, "
-                    + "created_date = excluded.created_date;";
-            pst = conn.prepareStatement(sql);
-            pst.setString(1, pass.getUsername());
-            pst.setString(2, pass.getPlatform());
-            pst.setString(3, pass.getEncryptedPassword());
-            pst.setString(4, pass.getHashedPassword());
-            pst.setTimestamp(5, Timestamp.from(pass.getCreatedDate()));
-            pst.executeUpdate();
-            logger.info("User password details stored in database");
-        } catch (SQLException sqle) {
-            sqle.printStackTrace();
-        } finally {
-            DatabaseUtils.closeSQLConnection(conn, pst, null);
-        }
-    }
-
-    /**
-     * FIX 5: Fetch now uses:
-     *   - pt.encrypted_password (per-platform ciphertext, not the last-saved one)
-     *   - et.private_key joined on BOTH username AND platform so each platform
-     *     gets its own private key
-     */
-    public static LinkedHashMap<Integer, LinkedHashMap<String, String>> fetchUserPasswords(String username) {
-        LinkedHashMap<Integer, LinkedHashMap<String, String>> lhmap = new LinkedHashMap<>();
-        Connection conn = null;
-        PreparedStatement pst = null;
-        ResultSet rs = null;
-        try {
-            conn = DatabaseUtils.getSQLite3Connection();
-            logger.info("SQLite3 connection successful");
-            String sql = "SELECT pt.platform, pt.encrypted_password, et.private_key "
-                    + "FROM password_table pt "
-                    + "INNER JOIN encryption_table et "
-                    + "    ON et.username = pt.username AND et.platform = pt.platform "
-                    + "WHERE pt.username = ?;";
-            pst = conn.prepareStatement(sql);
-            pst.setString(1, username);
-            rs = pst.executeQuery();
-            logger.info("Fetching user password details...");
-            int i = 0;
-            while (rs.next()) {
-                i++;
-                LinkedHashMap<String, String> map = new LinkedHashMap<>();
-                map.put("platform", rs.getString("platform"));
-                String encryptedPassword = rs.getString("encrypted_password");
-                String privateKey = rs.getString("private_key");
-                String decryptedPassword = DecryptionUtils.decryptEncryptedPassword(encryptedPassword, privateKey);
-                map.put("decrypted_password", decryptedPassword);
-                lhmap.put(i, map);
+                    + "created_date = excluded.created_date")) {
+                pst.setString(1, username);
+                pst.setString(2, platform);
+                pst.setString(3, encrypted);
+                pst.setTimestamp(4, Timestamp.from(Instant.now()));
+                pst.executeUpdate();
             }
-            logger.info("User password details fetched");
-        } catch (SQLException sqle) {
-            sqle.printStackTrace();
-        } finally {
-            DatabaseUtils.closeSQLConnection(conn, pst, rs);
-        }
-        return lhmap;
+            deleteRow(conn, "encryption_table", username, platform);
+            return null;
+        });
     }
 
+    public static LinkedHashMap<Integer, LinkedHashMap<String, String>> fetchUserPasswords(String username)
+            throws SQLException {
+        LinkedHashMap<Integer, LinkedHashMap<String, String>> result = new LinkedHashMap<>();
+        try (Connection conn = open()) {
+            for (Entry entry : readEntries(conn, VaultCipher::fromEnvironment, username, null)) {
+                LinkedHashMap<String, String> map = new LinkedHashMap<>();
+                map.put("platform", entry.platform());
+                map.put("decrypted_password", entry.password());
+                result.put(result.size() + 1, map);
+            }
+        }
+        return result;
+    }
+
+    public static LinkedHashMap<String, String> fetchUserPlatformPassword(String username, String platform)
+            throws SQLException {
+        LinkedHashMap<String, String> result = new LinkedHashMap<>();
+        try (Connection conn = open()) {
+            for (Entry entry : readEntries(conn, VaultCipher::fromEnvironment, username, platform)) {
+                result.put("decrypted_password", entry.password());
+            }
+        }
+        return result;
+    }
+
+    record Entry(String platform, String password) { }
+
     /**
-     * FIX 5: Uses pt.encrypted_password and joins encryption_table on both
-     * username AND platform to get the correct per-platform private key.
+     * Returns the user's entries by platform name, or one entry when platform is
+     * given. A damaged entry has an empty password so that it does not hide the
+     * others. The server key is needed only when an entry uses the new format.
      */
-    public static LinkedHashMap<String, String> fetchUserPlatformPassword(String username, String platform) {
-        LinkedHashMap<String, String> lhmap = new LinkedHashMap<>();
-        Connection conn = null;
-        PreparedStatement pst = null;
-        ResultSet rs = null;
-        try {
-            conn = DatabaseUtils.getSQLite3Connection();
-            logger.info("SQLite3 connection successful");
-            String sql = "SELECT pt.encrypted_password, et.private_key "
-                    + "FROM password_table pt "
-                    + "INNER JOIN encryption_table et "
-                    + "    ON et.username = pt.username AND et.platform = pt.platform "
-                    + "WHERE pt.username = ? AND pt.platform = ?;";
-            pst = conn.prepareStatement(sql);
+    static List<Entry> readEntries(Connection conn, Supplier<VaultCipher> cipher, String username, String platform)
+            throws SQLException {
+        List<Entry> entries = new ArrayList<>();
+        VaultCipher.UserKey key = null;
+        try (PreparedStatement pst = conn.prepareStatement(
+                "SELECT pt.platform, pt.encrypted_password, et.private_key FROM password_table pt "
+                + "LEFT JOIN encryption_table et ON et.username = pt.username AND et.platform = pt.platform "
+                + "WHERE pt.username = ?1 AND (?2 IS NULL OR pt.platform = ?2) "
+                + "ORDER BY pt.platform COLLATE NOCASE")) {
             pst.setString(1, username);
             pst.setString(2, platform);
-            rs = pst.executeQuery();
-            logger.info("Fetching user-platform password details...");
-            if (rs.next()) {
-                String encryptedPassword = rs.getString("encrypted_password");
-                String privateKey = rs.getString("private_key");
-                String decryptedPassword = DecryptionUtils.decryptEncryptedPassword(encryptedPassword, privateKey);
-                lhmap.put("decrypted_password", decryptedPassword);
-            }
-            logger.info("User-platform password details fetched");
-        } catch (SQLException sqle) {
-            sqle.printStackTrace();
-        } finally {
-            DatabaseUtils.closeSQLConnection(conn, pst, rs);
-        }
-        return lhmap;
-    }
-
-    /**
-     * FIX 4: ON CONFLICT now targets (username, platform) — each platform gets
-     * its own key pair. Re-saving a platform replaces only that platform's key.
-     * All other platforms' keys remain intact and their passwords remain decryptable.
-     */
-    public static void saveEncryptionDetails(PasswordModel pass) {
-        Connection conn = null;
-        PreparedStatement pst = null;
-        try {
-            conn = DatabaseUtils.getSQLite3Connection();
-            logger.info("SQLite3 connection successful");
-            ensureEncryptionTableSchema(conn);
-            String sql = "INSERT INTO encryption_table "
-                    + "(username, platform, encrypted_password, private_key, created_date) "
-                    + "VALUES (?, ?, ?, ?, ?) "
-                    + "ON CONFLICT (username, platform) DO UPDATE SET "
-                    + "encrypted_password = excluded.encrypted_password, "
-                    + "private_key = excluded.private_key, "
-                    + "created_date = excluded.created_date;";
-            pst = conn.prepareStatement(sql);
-            pst.setString(1, pass.getUsername());
-            pst.setString(2, pass.getPlatform());
-            pst.setString(3, pass.getEncryptedPassword());
-            pst.setString(4, pass.getPrivateKey());
-            pst.setTimestamp(5, Timestamp.from(pass.getCreatedDate()));
-            pst.executeUpdate();
-            logger.info("Encryption details stored in database");
-        } catch (SQLException sqle) {
-            sqle.printStackTrace();
-        } finally {
-            DatabaseUtils.closeSQLConnection(conn, pst, null);
-        }
-    }
-    
-
-    /**
-     * Returns paginated generated-password history from generator_table.
-     *
-     * Expected schema (already used by saveGeneratedPasswordDetails):
-     *   CREATE TABLE IF NOT EXISTS generator_table (
-     *     id                       INTEGER PRIMARY KEY AUTOINCREMENT,
-     *     username                 TEXT NOT NULL,
-     *     password                 TEXT NOT NULL,
-     *     number_count             INTEGER,
-     *     special_character_count  INTEGER,
-     *     lowercase_count          INTEGER,
-     *     uppercase_count          INTEGER,
-     *     generated_timestamp      TEXT NOT NULL
-     *   );
-     */
-    public static LinkedHashMap<String, Object> fetchGeneratedPasswordHistory(
-            String username, int page, int size) {
-
-        LinkedHashMap<String, Object> result = new LinkedHashMap<>();
-        int offset = page * size;
-
-        try (Connection conn = DatabaseUtils.getSQLite3Connection()) {
-        	ensureGeneratorHistorySchema(conn);
-
-            try (PreparedStatement pst = conn.prepareStatement(
-                    "SELECT COUNT(*) FROM generator_table WHERE username = ?")) {
-                pst.setString(1, username);
-                try (ResultSet rs = pst.executeQuery()) {
-                    result.put("total", rs.next() ? rs.getLong(1) : 0L);
-                }
-            }
-
-            ArrayList<LinkedHashMap<String, Object>> entries = new ArrayList<>();
-            try (PreparedStatement pst = conn.prepareStatement(
-                    "SELECT id, password, number_count, special_character_count, "
-                    + "lowercase_count, uppercase_count, generated_timestamp "
-                    + "FROM generator_table WHERE username = ? "
-                    + "ORDER BY generated_timestamp DESC, id DESC LIMIT ? OFFSET ?")) {
-                pst.setString(1, username);
-                pst.setInt(2, size);
-                pst.setInt(3, offset);
-                try (ResultSet rs = pst.executeQuery()) {
-                    while (rs.next()) {
-                        LinkedHashMap<String, Object> entry = new LinkedHashMap<>();
-                        entry.put("id",                    rs.getLong("id"));
-                        entry.put("password",              rs.getString("password"));
-                        entry.put("numberCount",           rs.getInt("number_count"));
-                        entry.put("specialCharacterCount", rs.getInt("special_character_count"));
-                        entry.put("lowercaseCount",        rs.getInt("lowercase_count"));
-                        entry.put("uppercaseCount",        rs.getInt("uppercase_count"));
-                        entry.put("generatedAt",           rs.getString("generated_timestamp"));
-                        entries.add(entry);
+            try (ResultSet rs = pst.executeQuery()) {
+                while (rs.next()) {
+                    String name = rs.getString("platform");
+                    String stored = rs.getString("encrypted_password");
+                    String password;
+                    if (VaultCipher.isEncrypted(stored)) {
+                        if (key == null) key = cipher.get().openUserKey(conn, username);
+                        password = key.decryptEntry(name, stored);
+                    } else {
+                        password = DecryptionUtils.decryptEncryptedPassword(stored, rs.getString("private_key"));
                     }
+                    if (password == null) logger.warning("A vault entry could not be decrypted");
+                    entries.add(new Entry(name, password == null ? "" : password));
                 }
             }
+        }
+        return entries;
+    }
 
-            result.put("entries", entries);
+    /** Returns one page of the user's generated passwords, newest first. */
+    public static LinkedHashMap<String, Object> fetchGeneratedPasswordHistory(String username, int page, int size)
+            throws SQLException {
+        try (Connection conn = open()) {
+            return readGenerated(conn, VaultCipher::fromEnvironment, username, page, size);
+        }
+    }
 
-        } catch (SQLException e) {
-            e.printStackTrace();
-            result.put("total", 0L);
-            result.put("entries", new ArrayList<>());
+    static LinkedHashMap<String, Object> readGenerated(Connection conn, Supplier<VaultCipher> cipher,
+            String username, int page, int size) throws SQLException {
+        LinkedHashMap<String, Object> result = new LinkedHashMap<>();
+        try (PreparedStatement pst = conn.prepareStatement(
+                "SELECT COUNT(*) FROM generator_table WHERE username = ?")) {
+            pst.setString(1, username);
+            try (ResultSet rs = pst.executeQuery()) {
+                result.put("total", rs.next() ? rs.getLong(1) : 0L);
+            }
         }
 
+        ArrayList<LinkedHashMap<String, Object>> entries = new ArrayList<>();
+        VaultCipher.UserKey key = null;
+        try (PreparedStatement pst = conn.prepareStatement(
+                "SELECT id, password, encrypted, number_count, special_character_count, "
+                + "lowercase_count, uppercase_count, generated_timestamp "
+                + "FROM generator_table WHERE username = ? "
+                + "ORDER BY generated_timestamp DESC, id DESC LIMIT ? OFFSET ?")) {
+            pst.setString(1, username);
+            pst.setInt(2, size);
+            pst.setInt(3, page * size);
+            try (ResultSet rs = pst.executeQuery()) {
+                while (rs.next()) {
+                    String password = rs.getString("password");
+                    if (rs.getInt("encrypted") == 1) {
+                        if (key == null) key = cipher.get().openUserKey(conn, username);
+                        password = key.decryptGenerated(password);
+                    }
+                    LinkedHashMap<String, Object> entry = new LinkedHashMap<>();
+                    entry.put("id",                    rs.getLong("id"));
+                    entry.put("password",              password == null ? "" : password);
+                    entry.put("numberCount",           rs.getInt("number_count"));
+                    entry.put("specialCharacterCount", rs.getInt("special_character_count"));
+                    entry.put("lowercaseCount",        rs.getInt("lowercase_count"));
+                    entry.put("uppercaseCount",        rs.getInt("uppercase_count"));
+                    entry.put("generatedAt",           rs.getString("generated_timestamp"));
+                    entries.add(entry);
+                }
+            }
+        }
+        result.put("entries", entries);
         result.put("page", page);
         result.put("size", size);
         return result;
     }
 
-    /**
-     * Returns decrypted vault entries for export.
-     *
-     * The export payload contains the user's platform names and plaintext
-     * passwords before the controller encrypts the JSON document for download.
-     */
-    public static ArrayList<LinkedHashMap<String, String>> fetchVaultEntriesForExport(String username) {
-        ArrayList<LinkedHashMap<String, String>> entries = new ArrayList<>();
-
-        try (Connection conn = DatabaseUtils.getSQLite3Connection();
-             PreparedStatement pst = conn.prepareStatement(
-                     "SELECT pt.platform, pt.encrypted_password, et.private_key "
-                     + "FROM password_table pt "
-                     + "INNER JOIN encryption_table et "
-                     + "    ON et.username = pt.username AND et.platform = pt.platform "
-                     + "WHERE pt.username = ? "
-                     + "ORDER BY pt.platform COLLATE NOCASE ASC")) {
-
-            pst.setString(1, username);
-
-            try (ResultSet rs = pst.executeQuery()) {
-                while (rs.next()) {
-                    LinkedHashMap<String, String> entry = new LinkedHashMap<>();
-                    entry.put("platform", rs.getString("platform"));
-                    entry.put(
-                            "password",
-                            DecryptionUtils.decryptEncryptedPassword(
-                                    rs.getString("encrypted_password"),
-                                    rs.getString("private_key")));
-                    entries.add(entry);
-                }
+    /** Returns decrypted entries; the controller encrypts them before download. */
+    public static ArrayList<LinkedHashMap<String, String>> fetchVaultEntriesForExport(String username)
+            throws SQLException {
+        ArrayList<LinkedHashMap<String, String>> result = new ArrayList<>();
+        try (Connection conn = open()) {
+            for (Entry entry : readEntries(conn, VaultCipher::fromEnvironment, username, null)) {
+                LinkedHashMap<String, String> map = new LinkedHashMap<>();
+                map.put("platform", entry.platform());
+                map.put("password", entry.password());
+                result.add(map);
             }
-
-        } catch (SQLException e) {
-            e.printStackTrace();
         }
-
-        return entries;
+        return result;
     }
 
-    /**
-     * Deletes the vault entry for the given (username, platform) pair from both
-     * encryption_table and password_table.
-     *
-     * Deletion order: encryption_table first, then password_table.
-     * SQLite does not enforce FK constraints by default, but this order is
-     * semantically correct — remove the key before the ciphertext.
-     *
-     * @return true if at least one row was deleted from password_table, false if
-     *         no matching entry was found.
-     */
-    public static boolean deleteVaultEntry(String username, String platform) {
-        Connection conn = null;
-        PreparedStatement pst = null;
-        try {
-            conn = DatabaseUtils.getSQLite3Connection();
-            logger.info("Deleting vault entry for user=" + username + " platform=" + platform);
+    /** Deletes the entry and any old key. Returns false when there was no such entry. */
+    public static boolean deleteVaultEntry(String username, String platform) throws SQLException {
+        try (Connection conn = open()) {
+            return EmoteDb.transaction(conn, true, () -> {
+                deleteRow(conn, "encryption_table", username, platform);
+                return deleteRow(conn, "password_table", username, platform) > 0;
+            });
+        }
+    }
 
-            pst = conn.prepareStatement(
-                    "DELETE FROM encryption_table WHERE username = ? AND platform = ?;");
+    private static int deleteRow(Connection conn, String table, String username, String platform)
+            throws SQLException {
+        try (PreparedStatement pst = conn.prepareStatement(
+                "DELETE FROM " + table + " WHERE username = ? AND platform = ?")) {
             pst.setString(1, username);
             pst.setString(2, platform);
-            pst.executeUpdate();
-            pst.close();
-
-            pst = conn.prepareStatement(
-                    "DELETE FROM password_table WHERE username = ? AND platform = ?;");
-            pst.setString(1, username);
-            pst.setString(2, platform);
-            int rowsAffected = pst.executeUpdate();
-
-            logger.info("Vault entry deletion result: " + rowsAffected + " row(s) affected");
-            return rowsAffected > 0;
-        } catch (SQLException sqle) {
-            sqle.printStackTrace();
-            return false;
-        } finally {
-            DatabaseUtils.closeSQLConnection(conn, pst, null);
+            return pst.executeUpdate();
         }
     }
 }

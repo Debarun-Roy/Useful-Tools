@@ -90,6 +90,7 @@ To back up, stop the services first, then copy the database file to a safe priva
 | `UT_LOCAL_DIR` | Backend launcher | Dedicated runtime/data root | Launcher sets project `.local` |
 | `SQLITE_DB_PATH` | Backend launcher | Isolated SQLite file | Launcher sets `.local/data/UsefulTools.db` |
 | `SQLITE_DB_URL` | Backend launcher | Explicitly blank in local mode; any URL is rejected | Launcher sets blank |
+| `VAULT_MASTER_KEY` | Backend | Encrypts the local password vault | Created by the launcher in `.local/vault.key`; deleting that file makes saved local vault entries unreadable |
 | `RECAPTCHA_SECRET_KEY` | Backend | Optional private local CAPTCHA key | `.local/backend.env`; only when integration enabled |
 | `CORS_ALLOWED_ORIGINS` | Backend | Hosted override only; local origins are set by AppConfig | Do not set for local launcher |
 
