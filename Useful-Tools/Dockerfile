@@ -33,20 +33,20 @@ done || echo "⚠ Warning: sqlite3 install failed after retries, continuing with
 # Copy built WAR
 COPY --from=build /app/target/UsefulTools.war /usr/local/tomcat/webapps/ROOT.war
 
-# Copy SQL dump into container
-COPY usefultools_dump.sql /tmp/usefultools_dump.sql
+# Copy the empty database structure into the container (no user data)
+COPY schema.sql /tmp/schema.sql
 
 # Ensure database directory exists (Railway volume mount target)
 RUN mkdir -p /databases
 
 EXPOSE 8080
 
-# Import DB dump only if database doesn't already exist
+# Create the empty database only if database doesn't already exist
 CMD ["sh", "-c", "\
 if [ ! -f /databases/UsefulTools.db ]; then \
   echo 'Initializing Railway volume SQLite database...'; \
   if command -v sqlite3 &> /dev/null; then \
-    sqlite3 /databases/UsefulTools.db < /tmp/usefultools_dump.sql; \
+    sqlite3 /databases/UsefulTools.db < /tmp/schema.sql; \
   else \
     echo 'sqlite3 not available, but attempting to continue...'; \
   fi; \

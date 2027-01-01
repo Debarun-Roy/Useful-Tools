@@ -73,7 +73,7 @@ For example, the unit converter page loads reference data on mount through `fetc
 
 ## Database Design
 
-SQLite is accessed through `common.DatabaseUtils`, which loads the JDBC driver and resolves the URL in this order: `SQLITE_DB_URL`, `SQLITE_DB_PATH` (prefixed with `jdbc:sqlite:`), then the required `sqlite3_url` property. The deployed default points at `/databases/UsefulTools.db`. Connection acquisition creates parent directories when needed. The Dockerfile imports `usefultools_dump.sql` into that path only when the file does not already exist, then starts Tomcat. The SQL dump is therefore the initial deployment seed; the application also creates several feature tables as needed. `DatabaseInitializer`, a servlet context listener, creates selected tables at startup and seeds `units` from bundled `src/main/resources/units.sql` only when it is empty.
+SQLite is accessed through `common.DatabaseUtils`, which loads the JDBC driver and resolves the URL in this order: `SQLITE_DB_URL`, `SQLITE_DB_PATH` (prefixed with `jdbc:sqlite:`), then the required `sqlite3_url` property. The deployed default points at `/databases/UsefulTools.db`. Connection acquisition creates parent directories when needed. The Dockerfile loads `schema.sql` into that path only when the file does not already exist, then starts Tomcat. That file holds table definitions only, so a new deployment starts with no accounts or user data; the application also creates several feature tables as needed. `DatabaseInitializer`, a servlet context listener, creates selected tables at startup and seeds `units` from bundled `src/main/resources/units.sql` only when it is empty.
 
 The database is file-backed, not an external managed database service. In Railway, the file survives container replacement only if the service is configured with a persistent volume at `/databases`; that live setting is not included in the repository and should be confirmed in Railway before relying on durability.
 
@@ -88,7 +88,7 @@ Representative schemas visible in initialization SQL and DAO statements:
 | `user_activity` | Created by `ActivityDAO` for user activity records; exact operations are implemented in that DAO |
 | `user_favorites` | Created by `FavoritesDAO` for user tool favorites and ordering |
 
-The project contains additional account, vault, financial calculation, feedback, metrics, and admin-related tables, created in their corresponding DAOs or in the imported SQL dump. This summary is representative, not an exhaustive normalized data model; no foreign-key relationship should be inferred from the listed tables without checking each definition.
+The project contains additional account, vault, financial calculation, feedback, metrics, and admin-related tables, created in their corresponding DAOs or in the imported `schema.sql`. This summary is representative, not an exhaustive normalized data model; no foreign-key relationship should be inferred from the listed tables without checking each definition.
 
 For calculator history, `ComputeDAO` creates the history schema if absent, inserts expression/result/timestamp for a username available through `UserContext`, and fetches a user-scoped, newest-first paginated result using prepared statements. In `UnitsDAO`, a read query returns ordered reference rows; conversion itself happens in the frontend. DAO resource handling varies: try-with-resources is used in many newer methods, while some older methods do not close every statement/result set with the same discipline.
 
@@ -141,7 +141,7 @@ Repository: [Debarun-Roy/Useful-Tools](https://github.com/Debarun-Roy/Useful-Too
 - Maven 3.9-compatible tooling to build the WAR (the container uses Maven 3.9).
 - Apache Tomcat 11 for local servlet runtime, matching the deployment image.
 - Node.js/npm compatible with the declared Vite 8 toolchain. The repository does not pin a Node version.
-- SQLite is bundled as a JDBC dependency; the container additionally installs the `sqlite3` command-line tool to import the seed dump when available.
+- SQLite is bundled as a JDBC dependency; the container additionally installs the `sqlite3` command-line tool to load the empty structure in `schema.sql` when available.
 
 ### Backend Setup
 
@@ -168,7 +168,7 @@ Vite uses port 3000 and proxies `/api` to `http://localhost:8080/UsefulTools`, s
 
 ### Deployment Overview
 
-Railway's root `railway.json` selects the Dockerfile builder and `Useful-Tools/Dockerfile` with `Useful-Tools` as build context. The Dockerfile builds the WAR with Maven, places it as Tomcat's root application, exposes port 8080, and conditionally imports the SQL dump into `/databases/UsefulTools.db`. Railway volume attachment and environment-variable values are external service settings and are not verifiable from this repository.
+Railway's root `railway.json` selects the Dockerfile builder and `Useful-Tools/Dockerfile` with `Useful-Tools` as build context. The Dockerfile builds the WAR with Maven, places it as Tomcat's root application, exposes port 8080, and conditionally loads the empty structure in `schema.sql` into `/databases/UsefulTools.db`. Railway volume attachment and environment-variable values are external service settings and are not verifiable from this repository.
 
 The frontend's `usefultools-frontend/vercel.json` rewrites `/api/:path*` to the configured Railway backend and routes other paths to `index.html` for the React app. Vercel project build settings and production environment values are not supplied in the repository, so deployment credentials or dashboard steps cannot be specified from source alone.
 

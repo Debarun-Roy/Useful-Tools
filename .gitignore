@@ -99,3 +99,21 @@ node_modules
 # OTHER TXT FILES
 #######################################
 remaining_tasks.txt
+
+#######################################
+# DATABASE FILES AND DUMPS (USER DATA)
+#######################################
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.dump
+*dump*.sql
+*backup*.sql
+# Exports usually land in these two folders, so allow only known files there.
+/*.sql
+/Useful-Tools/*.sql
+!/Useful-Tools/schema.sql
+!/Useful-Tools/units.sql
