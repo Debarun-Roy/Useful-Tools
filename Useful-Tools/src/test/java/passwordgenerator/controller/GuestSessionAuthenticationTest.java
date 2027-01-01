@@ -101,6 +101,25 @@ class GuestSessionAuthenticationTest {
         assertFalse(body.toString().contains("sessionId"));
     }
 
+    @Test
+    void sessionStatusTellsSignedOutVisitorsSoWithoutAnError() throws Exception {
+        for (HttpSession current : new HttpSession[] {null, session(new HashMap<>())}) {
+            StringWriter body = new StringWriter();
+            AtomicInteger status = new AtomicInteger();
+            AtomicInteger reached = new AtomicInteger();
+            HttpServletRequest statusRequest = request("/api/auth/session-status", current, false, new HashMap<>());
+            new AuthFilter().doFilter(statusRequest, response(body, new ArrayList<>(), status), (req, res) -> {
+                reached.incrementAndGet();
+                new SessionStatusController().doGet((HttpServletRequest) req, (HttpServletResponse) res);
+            });
+
+            assertEquals(1, reached.get());
+            assertEquals(HttpServletResponse.SC_OK, status.get());
+            assertTrue(body.toString().contains("\"authenticated\":false"));
+            assertFalse(body.toString().contains("username"));
+        }
+    }
+
     private static HttpSession session(Map<String, Object> values) {
         return (HttpSession) Proxy.newProxyInstance(GuestSessionAuthenticationTest.class.getClassLoader(),
                 new Class<?>[]{HttpSession.class}, (proxy, method, args) -> switch (method.getName()) {

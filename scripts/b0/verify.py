@@ -130,7 +130,7 @@ def browser():
         while True:
             if process.poll() is not None: raise RuntimeError('Application exited before browser smoke')
             try:
-                urlopen(f'http://127.0.0.1:{port}/api/auth/session-status', timeout=1)
+                urlopen(f'http://127.0.0.1:{port}/api/backend-support/catalog', timeout=1)
             except HTTPError as error:
                 if error.code == 401: break
             except (URLError, TimeoutError): pass

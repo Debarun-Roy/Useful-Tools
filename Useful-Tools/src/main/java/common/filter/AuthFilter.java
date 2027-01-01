@@ -35,7 +35,8 @@ public class AuthFilter implements Filter {
             "/api/auth/register",
             "/api/auth/forgot-password",
             "/api/auth/forgot-password/captcha",
-            "/api/auth/forgot-password/recovery-code"
+            "/api/auth/forgot-password/recovery-code",
+            "/api/auth/session-status"
     );
 
     private final Gson gson = new Gson();

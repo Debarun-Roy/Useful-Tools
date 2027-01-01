@@ -3,6 +3,7 @@ package passwordgenerator.controller;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.LinkedHashMap;
+import java.util.Map;
 
 import com.google.gson.Gson;
 
@@ -34,11 +35,10 @@ import jakarta.servlet.http.HttpSession;
  *     }
  *   }
  *
- *   401 Unauthorized (session expired or missing):
+ *   200 OK (session expired or missing; a visitor who is not signed in is not an error):
  *   {
- *     "success": false,
- *     "errorCode": "UNAUTHENTICATED",
- *     "error": "Session has expired. Please log in again."
+ *     "success": true,
+ *     "data": { "authenticated": false }
  *   }
  */
 @WebServlet("/api/auth/session-status")
@@ -57,24 +57,11 @@ public class SessionStatusController extends HttpServlet {
         try (PrintWriter out = response.getWriter()) {
 
             HttpSession session = request.getSession(false);
-            
-            if (session == null) {
-                // No session exists at all (JSESSIONID cookie not sent or invalid)
-                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                out.print(gson.toJson(ApiResponse.fail(
-                        "No session found. Please log in.",
-                        "UNAUTHENTICATED")));
-                return;
-            }
-
-            String username = (String) session.getAttribute("username");
+            String username = session == null ? null : (String) session.getAttribute("username");
 
             if (username == null || username.isBlank()) {
-                // Session exists but has no username (not authenticated)
-                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                out.print(gson.toJson(ApiResponse.fail(
-                        "Session exists but not authenticated. Please log in.",
-                        "UNAUTHENTICATED")));
+                response.setStatus(HttpServletResponse.SC_OK);
+                out.print(gson.toJson(ApiResponse.ok(Map.of("authenticated", false))));
                 return;
             }
 

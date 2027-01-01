@@ -76,7 +76,9 @@ export function shouldExpireSession({ state, requestEpoch, currentEpoch, path })
 export async function restoreSession({ validateSession, fetchCsrfToken }) {
   const session = await validateSession()
   if (session.status !== 200 || !session.data?.success || !session.data.data?.authenticated) {
-    return { authenticated: false, expired: session.status === 401 }
+    // Older backends answer 401 when there is no session.
+    const noSession = session.data?.success === true && session.data.data?.authenticated === false
+    return { authenticated: false, expired: noSession || session.status === 401 }
   }
 
   const csrf = await fetchCsrfToken({ suppressUnauthorized: true })
