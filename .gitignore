@@ -158,9 +158,8 @@ remaining_tasks.txt
 # B7 disposable qualification evidence
 /.b7/
 
-# Localhost runtime, private database dump, generated frontend run logs
+# Localhost runtime, generated frontend run logs
 /.local/
-/Useful-Tools/usefultools_dump.sql
 /usefultools-frontend/.codex-logs/
 
 # Localhost deployment scripts and commands (not application runtime).
@@ -183,3 +182,20 @@ LOCALHOST-COMMANDS.md
 
 # E4 isolated load/recovery/runtime artifacts; curated evidence stays visible.
 /.e4/
+
+#######################################
+# DATABASE FILES AND DUMPS (USER DATA)
+#######################################
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.dump
+*dump*.sql
+*backup*.sql
+# Exports usually land in these two folders, so allow only known files there.
+/*.sql
+/Useful-Tools/*.sql
+!/Useful-Tools/units.sql
