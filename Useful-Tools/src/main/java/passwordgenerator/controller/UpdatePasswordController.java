@@ -9,6 +9,7 @@ import org.mindrot.jbcrypt.BCrypt;
 
 import com.google.gson.Gson;
 
+import common.AccountSessions;
 import common.ApiResponse;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -144,6 +145,8 @@ public class UpdatePasswordController extends HttpServlet {
                     "Password updated successfully. Please log in with your new password.");
 
             response.setStatus(HttpServletResponse.SC_OK);
+            // A session opened with the old password must not keep access to the vault.
+            AccountSessions.invalidateOthers(username, session);
             out.print(gson.toJson(ApiResponse.ok(data)));
 
         } catch (Exception e) {

@@ -53,6 +53,11 @@ public class DatabaseInitializer implements ServletContextListener {
             }
             initializeDatabase(conn);
             System.out.println("[DatabaseInitializer] All required tables initialized successfully");
+            try {
+                passwordgenerator.vault.VaultCipher.fromEnvironment();
+            } catch (passwordgenerator.vault.VaultUnavailableException e) {
+                System.err.println("[DatabaseInitializer] WARNING: password vault is unavailable: " + e.getMessage());
+            }
         } catch (SQLException e) {
             System.err.println("[DatabaseInitializer] FATAL: SQLite or staging schema initialization failed; "
                     + "existing database data was not reset");

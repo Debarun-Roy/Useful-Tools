@@ -78,7 +78,7 @@ const FEATURES = [
     sprint: 4,
     ready:  true,
     icon:   '🔐',
-    desc:   'Generate, save and retrieve passwords securely with RSA-2048 encryption',
+    desc:   'Generate, save and retrieve passwords securely with AES-256 encryption',
     requiresAuth: true,
   },
   {

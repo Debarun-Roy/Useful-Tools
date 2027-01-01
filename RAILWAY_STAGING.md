@@ -22,6 +22,34 @@ The standalone `sqlite3` executable is not needed: SQLite access and initializat
 
 `UT_PROFILE=staging` runs the idempotent EmoteUtils schema/private migrations and imports the pinned catalog from the WAR classpath during startup. It then enables the `/emote-utils` and `/backend-support` database toggles, including rows already present as disabled in the staging volume. Other feature defaults are unchanged. An administrator can still turn either tool off while the process is running; a later restart reapplies the staging defaults. `production`, `local`, and an unset profile do not run the EmoteUtils migrations or enable these two tools. No additional feature environment variables are required.
 
+## Password vault key
+
+Saved and generated passwords are encrypted with a key that the server reads from `VAULT_MASTER_KEY`. The database never contains it, so a copy of the database alone reveals no password.
+
+1. Create a separate key for each environment on your own computer: `openssl rand -base64 32`.
+2. Save it in a password manager. Losing it makes every vault in that environment unreadable. Keep it away from database backups.
+3. Add it to the Railway service as the sealed variable `VAULT_MASTER_KEY` before you deploy this version.
+
+If the key is missing or is not the one that protects the database, vault requests return `503 VAULT_UNAVAILABLE`, generated passwords are not added to history, and every other tool keeps working. Do not replace the key of an environment that already has vault data: the application refuses to mix keys, and has no key rotation command yet.
+
+### Encrypt entries saved by earlier versions
+
+The application reads old entries without changing them. Encrypting them is a separate step that only an operator starts. Run it in the service's shell (`railway ssh`), on staging first:
+
+```text
+cd /tmp
+vault() { java -cp "/usr/local/tomcat/webapps/ROOT/WEB-INF/classes:/usr/local/tomcat/webapps/ROOT/WEB-INF/lib/*" passwordgenerator.vault.VaultMigration "$@"; }
+vault backup /databases/before-vault-migration.db
+vault dry-run
+vault apply
+```
+
+`dry-run` performs the whole migration and then undoes it, so it reports any problem that `apply` would meet. `apply` is a single transaction: it encrypts each password, opens it again to compare it with the original, removes the old private keys, plain-text history and unused password hashes, and then compacts the file so that no old value stays in its free space. It is safe to repeat.
+
+`apply` changes nothing if some old records cannot be opened. Those entries are already unreadable in the application. To remove their old keys permanently and continue, run `vault apply --discard-unreadable`.
+
+Afterwards, sign in and check the vault. Then delete `/databases/before-vault-migration.db` and any older copies of the database, because they still expose the old passwords. To go back instead, stop the service and restore that backup together with the previous version of the application; the previous version cannot read encrypted entries.
+
 ## Railway health check
 
 The app exposes `GET /healthz`. It returns `200 ready` only when the SQLite connection opens and the initialized `units` table is queryable; otherwise it returns `503 not ready` without exposing database details. In the staging service's Deploy settings, set **Healthcheck Path** to `/healthz`. Do not change production settings as part of staging setup.

@@ -1,5 +1,6 @@
 """Owned localhost processes. Python stdlib; no global installs or production credentials."""
 import argparse
+import base64
 import json
 import os
 from pathlib import Path
@@ -25,13 +26,16 @@ def environment():
     if 'RAILWAY_ENVIRONMENT_ID' in env or 'VERCEL' in env:
         raise RuntimeError('Local launcher must not run on a hosting platform')
     # Never inherit a parent process database, captcha, Java agent or frontend endpoint.
-    for name in ('SQLITE_DB_URL', 'SQLITE_DB_PATH', 'RECAPTCHA_SECRET_KEY', 'VITE_API_BASE',
+    for name in ('SQLITE_DB_URL', 'SQLITE_DB_PATH', 'RECAPTCHA_SECRET_KEY', 'VAULT_MASTER_KEY', 'VITE_API_BASE',
                  'VITE_RECAPTCHA_SITE_KEY', 'JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'JDK_JAVA_OPTIONS',
                  'CORS_ALLOWED_ORIGINS', 'JAVA_OPTS', 'CATALINA_OPTS', 'NODE_OPTIONS'):
         env.pop(name, None)
     env.update(UT_PROFILE='local', UT_LOCAL_DIR=str(LOCAL),
                SQLITE_DB_PATH=str(LOCAL / 'data/UsefulTools.db'), SQLITE_DB_URL='',
                VITE_API_BASE='/api', NODE_ENV='development')
+    vault_key = LOCAL / 'vault.key'
+    if vault_key.exists():
+        env['VAULT_MASTER_KEY'] = vault_key.read_text().strip()
     private = LOCAL / 'backend.env'
     if private.exists():
         for line in private.read_text().splitlines():
@@ -51,6 +55,12 @@ def prepare():
         raise RuntimeError('Local runtime/data must not be links to another directory')
     (LOCAL / 'data').mkdir(exist_ok=True)
     (LOCAL / 'runs').mkdir(exist_ok=True)
+    vault_key = LOCAL / 'vault.key'
+    if not vault_key.exists():
+        # Protects only this machine's disposable local vault.
+        descriptor = os.open(vault_key, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(descriptor, 'w') as file:
+            file.write(base64.b64encode(os.urandom(32)).decode())
     config = LOCAL / 'local.properties'
     if not config.exists():
         shutil.copy2(ROOT / 'scripts/local/local.properties.example', config)
@@ -89,6 +99,7 @@ def build():
     env.pop('UT_PROFILE', None)
     env.pop('UT_LOCAL_DIR', None)
     env.pop('RECAPTCHA_SECRET_KEY', None)
+    env.pop('VAULT_MASTER_KEY', None)
     env['SQLITE_DB_PATH'] = str(LOCAL / 'build-tests.db')
     if not subprocess.check_output([shutil.which('node'), '--version'], text=True).startswith('v24.'):
         raise RuntimeError('The checked-in frontend requires Node 24.x')

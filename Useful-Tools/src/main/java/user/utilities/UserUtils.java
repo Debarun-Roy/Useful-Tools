@@ -55,6 +55,7 @@ public class UserUtils {
         "password_table",
         "encryption_table",
         "generator_table",
+        "user_vault_key",
         "password_history",
         "user_activity",
         "user_favorites",
