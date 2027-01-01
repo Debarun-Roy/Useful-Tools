@@ -10,17 +10,25 @@ import java.util.regex.*;
 /** Validates retained byte provenance and independently reconstructs ordered Unicode rows. */
 public final class CatalogSeed {
     public static final String VERSION="emote-1-unicode-17.0";
-    static final String MANIFEST="e88ec5396124d15663c7314b78802b99f8b832aed6df0a9e11b11b420faa3661";
+    /** SHA-256 of manifest.json with LF line endings. */
+    static final String MANIFEST="d2019fe8fd45d479ade044969b04a664d0804f6a2a582dfc3e56ce62c4906324";
+    /**
+     * Databases seeded before hashes were line-ending independent recorded the
+     * hash of a CRLF copy of the same manifest. The catalog content is identical,
+     * so those databases stay valid.
+     */
+    private static final String LEGACY_CRLF_MANIFEST="e88ec5396124d15663c7314b78802b99f8b832aed6df0a9e11b11b420faa3661";
     public record Entry(String id,String value,String name,String kind,String categoryId,String subgroup,
                         String qualification,String emojiVersion,List<String> codepoints,int sortOrder,List<String> tags) { }
     @FunctionalInterface interface Resources { byte[] read(String name) throws SQLException; }
     private final List<Entry> entries;
     private CatalogSeed(List<Entry> entries) { this.entries=List.copyOf(entries); }
     public List<Entry> entries() { return entries; }
+    static boolean isPinnedManifest(String hash) { return MANIFEST.equals(hash) || LEGACY_CRLF_MANIFEST.equals(hash); }
     public static CatalogSeed load() throws SQLException { return load(n -> resource("/emotes/catalog/"+n)); }
     static CatalogSeed load(Resources resources) throws SQLException {
         try {
-            byte[] manifest=resources.read("manifest.json");
+            byte[] manifest=lf(resources.read("manifest.json"));
             String manifestHash=sha(manifest);
             if(!manifestHash.equals(MANIFEST)) {
                 throw new SQLException("Catalog manifest SHA-256 mismatch: expected="+MANIFEST+", actual="+manifestHash);
@@ -35,7 +43,7 @@ public final class CatalogSeed {
                     "Catalog manifest version mismatch: expected="+VERSION);
             Map<String,byte[]> bytes=new HashMap<>();
             for(var d:m.getAsJsonObject("sha256").entrySet()) {
-                byte[] b=resources.read(d.getKey());
+                byte[] b=lf(resources.read(d.getKey()));
                 String actual=sha(b);
                 if(!actual.equals(d.getValue().getAsString())) {
                     throw new SQLException("Catalog resource SHA-256 mismatch: "+d.getKey()
@@ -138,6 +146,10 @@ public final class CatalogSeed {
     private static String safeMessage(RuntimeException e) {
         String message=e.getMessage();
         return message==null || message.isBlank() ? e.getClass().getSimpleName() : message;
+    }
+    /** Git may check text out with CRLF on Windows; pinned hashes always cover the LF form. */
+    private static byte[] lf(byte[] b) {
+        return new String(b,StandardCharsets.ISO_8859_1).replace("\r\n","\n").getBytes(StandardCharsets.ISO_8859_1);
     }
     static String sha(byte[] b) {
         try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(b));}
