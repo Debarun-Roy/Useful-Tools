@@ -2,9 +2,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
+import { normalizeSiteKey } from './auth/recaptcha'
 import { GoogleReCaptchaProvider } from 'react-google-recaptcha-v3';
 
-const RECAPTCHA_SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY
+const RECAPTCHA_SITE_KEY = normalizeSiteKey(import.meta.env.VITE_RECAPTCHA_SITE_KEY)
 /**
  * main.jsx — the entry point Vite loads first.
  *
@@ -18,8 +19,8 @@ const RECAPTCHA_SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY
  */
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <GoogleReCaptchaProvider reCaptchaKey={RECAPTCHA_SITE_KEY}>
-    <App />
-    </GoogleReCaptchaProvider>
+    {RECAPTCHA_SITE_KEY ? <GoogleReCaptchaProvider reCaptchaKey={RECAPTCHA_SITE_KEY}>
+      <App />
+    </GoogleReCaptchaProvider> : <App />}
   </StrictMode>,
 )

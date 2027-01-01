@@ -14,6 +14,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import passwordgenerator.dao.UserPasswordDAO;
+import passwordgenerator.vault.VaultUnavailableException;
 
 /**
  * Returns paginated generated-password history for the logged-in user.
@@ -61,6 +62,8 @@ public class GeneratedPasswordHistoryController extends HttpServlet {
             response.setStatus(HttpServletResponse.SC_OK);
             out.print(gson.toJson(ApiResponse.ok(data)));
 
+        } catch (VaultUnavailableException e) {
+            VaultErrors.unavailable(response, out, e);
         } catch (Exception e) {
             e.printStackTrace();
             response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);

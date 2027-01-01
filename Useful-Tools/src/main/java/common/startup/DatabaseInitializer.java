@@ -49,19 +49,97 @@ public class DatabaseInitializer implements ServletContextListener {
         
         try (Connection conn = DatabaseUtils.getSQLite3Connection()) {
             if (conn == null) {
-                System.out.println("[DatabaseInitializer] ERROR: Could not obtain database connection");
-                return;
+                throw new IllegalStateException("Could not open SQLite database; verify SQLITE_DB_PATH and that the mounted volume is writable");
             }
-
-            createRegexPatternsTable(conn);
-            createSchemaTemplatesTable(conn);
-            createToolRecommendationsTable(conn);
-            createUnitsTable(conn);
-            
+            initializeDatabase(conn);
             System.out.println("[DatabaseInitializer] All required tables initialized successfully");
+            try {
+                passwordgenerator.vault.VaultCipher.fromEnvironment();
+            } catch (passwordgenerator.vault.VaultUnavailableException e) {
+                System.err.println("[DatabaseInitializer] WARNING: password vault is unavailable: " + e.getMessage());
+            }
         } catch (SQLException e) {
-            System.out.println("[DatabaseInitializer] ERROR during initialization:");
+            System.err.println("[DatabaseInitializer] FATAL: SQLite or staging schema initialization failed; "
+                    + "existing database data was not reset");
             e.printStackTrace();
+            throw new IllegalStateException("SQLite schema initialization failed; existing database data was not reset", e);
+        } catch (RuntimeException e) {
+            System.err.println("[DatabaseInitializer] FATAL: database startup threw an unexpected runtime exception");
+            e.printStackTrace();
+            throw e;
+        }
+    }
+
+    /** Idempotently initializes application tables while preserving existing rows. */
+    static void initializeDatabase(Connection conn) throws SQLException {
+        initializeDatabase(conn, System.getenv("UT_PROFILE"));
+    }
+
+    static void initializeDatabase(Connection conn, String profile) throws SQLException {
+        common.dao.ToolToggleDAO.ensureSchema(conn);
+        var initializer = new DatabaseInitializer();
+        initializer.createRegexPatternsTable(conn);
+        initializer.createSchemaTemplatesTable(conn);
+        initializer.createToolRecommendationsTable(conn);
+        initializer.createUnitsTable(conn);
+
+        ensureUniqueUsernames(conn);
+
+        if ("staging".equalsIgnoreCase(profile == null ? "" : profile.trim())) {
+            // Stage uses the same pinned migrations and packaged catalog as the
+            // isolated local runner. Production keeps its operator-only lifecycle.
+            try {
+                emotes.EmoteMigration.migrate(conn);
+                System.out.println("[DatabaseInitializer] ✓ staging EmoteUtils catalog migration complete");
+                emotes.PrivateMigration.migrate(conn);
+                System.out.println("[DatabaseInitializer] ✓ staging EmoteUtils private migration complete");
+                try {
+                    emotes.CatalogSeed.load();
+                    System.out.println("[DatabaseInitializer] ✓ staging EmoteUtils catalog validated");
+                    emotes.CatalogImport.install(conn);
+                    System.out.println("[DatabaseInitializer] ✓ staging EmoteUtils catalog import complete");
+                } catch (SQLException | RuntimeException catalogError) {
+                    if (emotes.CatalogImport.isInstalledAndActive(conn)) {
+                        System.err.println("[DatabaseInitializer] WARNING: catalog resource validation failed, "
+                                + "but persistent staging database already contains a validated active catalog");
+                        catalogError.printStackTrace();
+                    } else {
+                        throw catalogError;
+                    }
+                }
+            } catch (SQLException | RuntimeException e) {
+                String detail=e.getMessage();
+                if(detail==null || detail.isBlank()) detail=e.getClass().getSimpleName();
+                throw new SQLException("Staging EmoteUtils initialization failed: " + detail
+                        + "; existing database data was not reset", e);
+            }
+        }
+        common.dao.ToolToggleDAO.applyEnvironmentDefaults(conn, profile);
+    }
+
+    /**
+     * Registration needs a unique username key, which databases created by
+     * earlier versions lack. Adds only that index; account rows are never
+     * changed. If existing accounts conflict, nothing is changed and only
+     * registration stays unavailable, so the rest of the site keeps running.
+     */
+    private static void ensureUniqueUsernames(Connection conn) throws SQLException {
+        try (PreparedStatement table = conn.prepareStatement(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='user_table'");
+             ResultSet rs = table.executeQuery()) {
+            if (!rs.next()) return; // UserDAO creates new account tables with the key.
+        }
+        if (emotes.AccountKey.compatible(conn)) return;
+        try {
+            emotes.EmoteDb.configure(conn);
+            emotes.EmoteDb.transaction(conn, true, () -> {
+                emotes.AccountKey.ensure(conn);
+                return null;
+            });
+            System.out.println("[DatabaseInitializer] ✓ unique username key added to user_table");
+        } catch (SQLException | RuntimeException e) {
+            System.err.println("[DatabaseInitializer] WARNING: new registrations are unavailable, "
+                    + "because the unique username key could not be added: " + e.getMessage());
         }
     }
 
@@ -176,7 +254,7 @@ public class DatabaseInitializer implements ServletContextListener {
      * that file so it also works standalone if Debarun runs it directly
      * against a fresh database with a SQLite tool) and the INSERT. Only
      * the INSERT half is needed here, so the file is split at its one
-     * "INSERT INTO" occurrence.
+     * INSERT (including the idempotent OR IGNORE form).
      */
     private void seedUnitsTableIfEmpty(Connection conn) throws SQLException {
         try (PreparedStatement count = conn.prepareStatement("SELECT COUNT(*) FROM units");
@@ -194,14 +272,14 @@ public class DatabaseInitializer implements ServletContextListener {
             return;
         }
 
-        int insertIdx = script.indexOf("INSERT INTO");
-        if (insertIdx < 0) {
+        var insert = java.util.regex.Pattern.compile("(?m)^INSERT(?: OR IGNORE)? INTO units\\s*\\(").matcher(script);
+        if (!insert.find()) {
             System.out.println("[DatabaseInitializer] WARNING: units.sql has no INSERT "
                     + "statement, units table left empty");
             return;
         }
 
-        String insertSql = script.substring(insertIdx).trim();
+        String insertSql = script.substring(insert.start()).trim();
         if (insertSql.endsWith(";")) {
             insertSql = insertSql.substring(0, insertSql.length() - 1);
         }

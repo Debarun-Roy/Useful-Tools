@@ -35,7 +35,8 @@ public class AuthFilter implements Filter {
             "/api/auth/register",
             "/api/auth/forgot-password",
             "/api/auth/forgot-password/captcha",
-            "/api/auth/forgot-password/recovery-code"
+            "/api/auth/forgot-password/recovery-code",
+            "/api/auth/session-status"
     );
 
     private final Gson gson = new Gson();
@@ -50,6 +51,7 @@ public class AuthFilter implements Filter {
         HttpServletResponse response = (HttpServletResponse) servletResponse;
 
         String path = request.getServletPath();
+        if (path.equals("/api/emotes") || path.startsWith("/api/emotes/")) response.setHeader("Cache-Control", "no-store");
 
         if (PUBLIC_PATHS.contains(path)) {
             chain.doFilter(servletRequest, servletResponse);

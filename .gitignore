@@ -44,6 +44,7 @@ usefultools-frontend/dist/
 .env
 .env.*
 !.env.example
+!.env.*.example
 
 ######################################
 # DOCKER TEMP FILES
@@ -60,18 +61,54 @@ test-output/
 # CACHE FILES
 ######################################
 .cache/
+.vite/
+.eslintcache
+*.tsbuildinfo
 *.tmp
 *.temp
+
+# Common generated tooling directories (keep similarly named source directories tracked).
+**/build/
+**/out/
+**/*.bak
+*.swp
+*.orig
+**/logs/
+**/tmp/
+**/temp/
 
 ######################################
 # PLANNING DOCS
 ######################################
-docs/
+/docs/*
+!/docs/03_EmoteUtils/
+!/docs/03_EmoteUtils/**
+!/docs/backend-support/
+
+# E0 reviewed inputs/evidence stay visible; disposable experiments do not.
+/.e0/
+/usefultools-frontend/.e0/
+/usefultools-frontend/test-results/
+/usefultools-frontend/playwright-report/
+/usefultools-frontend/blob-report/
+/docs/03_EmoteUtils/e0/scratch/
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+/.local/**/*.db
+/.local/backups/
+
+# Word creates transient owner/lock files while issue reports are open.
+/docs/issues/~$*.docx
 
 #######################################
 # ZIP FILES
 #######################################
-*.zip
+/.b7.zip
+/codebase.zip
+/docs.zip
 
 #######################################
 # DEBUG TXT FILES
@@ -82,8 +119,6 @@ railway_ssh.txt
 #######################################
 # RAILWAY CLI PACKAGE FILES
 #######################################
-package-lock.json
-package.json
 
 #######################################
 # RAILWAY CLI NODE MODULES
@@ -100,6 +135,54 @@ node_modules
 #######################################
 remaining_tasks.txt
 
+# B0 disposable dependencies and evidence
+**/target/
+**/.venv/
+**/__pycache__/
+**/.pytest_cache/
+/.b0/
+
+# B1 disposable evidence
+/.b1/
+
+/scripts/b1/runtime/classpath.txt
+/.b2/
+
+# B3 disposable verification
+/.b3/
+/.b4/
+/.b5/
+
+/.b6/
+
+# B7 disposable qualification evidence
+/.b7/
+
+# Localhost runtime, generated frontend run logs
+/.local/
+/usefultools-frontend/.codex-logs/
+
+# Localhost deployment scripts and commands (not application runtime).
+backend-local.py
+frontend-local.py
+LOCALHOST-COMMANDS.md
+
+# E1 isolated runtime databases, expanded WAR and raw output
+/.e1/
+
+# E2 disposable browser/runtime profiles, databases and raw diagnostics
+/.e2/
+
+# Rotated DAO runtime logs contain machine-local diagnostics.
+/dao_logs.log.*
+
+# Required Emote source and sanitized evidence; disposable E3 runtime.
+# !/docs/03_EmoteUtils/
+/.e3/
+
+# E4 isolated load/recovery/runtime artifacts; curated evidence stays visible.
+/.e4/
+
 #######################################
 # DATABASE FILES AND DUMPS (USER DATA)
 #######################################
@@ -115,5 +198,4 @@ remaining_tasks.txt
 # Exports usually land in these two folders, so allow only known files there.
 /*.sql
 /Useful-Tools/*.sql
-!/Useful-Tools/schema.sql
 !/Useful-Tools/units.sql

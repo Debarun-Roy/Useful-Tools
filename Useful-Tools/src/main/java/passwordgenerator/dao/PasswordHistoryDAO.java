@@ -80,6 +80,17 @@ public class PasswordHistoryDAO {
         return hashes;
     }
 
+    /** Records a history entry inside the caller's transaction. */
+    static void addToHistory(Connection conn, String username, String hashedPassword) throws SQLException {
+        try (PreparedStatement pst = conn.prepareStatement(
+                "INSERT INTO password_history (username, hashed_password, created_at) VALUES (?, ?, ?)")) {
+            pst.setString(1, username);
+            pst.setString(2, hashedPassword);
+            pst.setString(3, Instant.now().toString());
+            pst.executeUpdate();
+        }
+    }
+
     /**
      * Records a new hashed password in the history for the given user.
      * Called by RegistrationController (initial seed) and

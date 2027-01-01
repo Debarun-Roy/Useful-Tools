@@ -13,12 +13,8 @@
 
   <!-- ── Filter declarations ─────────────────────────────────────────────── -->
 
-  <!--
-    SameSiteFilter (April 2026): Fixes Tomcat 11 cross-origin cookie issue.
-    The context.xml attribute "sameSiteCookies" is not supported in Tomcat 11+.
-    This filter adds "; SameSite=None" to Set-Cookie response headers to enable
-    JSESSIONID transmission on cross-origin requests (Vercel → Railway).
-  -->
+  <!-- SameSiteFilter configures app-created cookies. CookieConfigListener
+       configures the container-managed JSESSIONID cookie. -->
   <filter>
     <filter-name>SameSiteFilter</filter-name>
     <filter-class>common.filter.SameSiteFilter</filter-class>
@@ -98,6 +94,15 @@
     <filter-class>common.filter.MetricsFilter</filter-class>
   </filter>
 
+  <filter>
+    <filter-name>BackendSupportSecurityFilter</filter-name>
+    <filter-class>backendsupport.BackendSupportSecurityFilter</filter-class>
+  </filter>
+
+  <filter><filter-name>EmoteFilter</filter-name><filter-class>emotes.EmoteFilter</filter-class></filter>
+  <servlet><servlet-name>EmoteServlet</servlet-name><servlet-class>emotes.EmoteServlet</servlet-class></servlet>
+  <servlet-mapping><servlet-name>EmoteServlet</servlet-name><url-pattern>/api/emotes/*</url-pattern></servlet-mapping>
+
   <!-- ── Filter mappings (ORDER MATTERS — top to bottom) ─────────────────── -->
 
   <!-- 0. SameSite runs first on ALL requests to add SameSite=None to cookies. -->
@@ -146,6 +151,14 @@
     <dispatcher>REQUEST</dispatcher>
   </filter-mapping>
 
+  <filter-mapping><filter-name>EmoteFilter</filter-name><url-pattern>/api/emotes/*</url-pattern><dispatcher>REQUEST</dispatcher></filter-mapping>
+
+  <filter-mapping>
+    <filter-name>BackendSupportSecurityFilter</filter-name>
+    <url-pattern>/api/backend-support/*</url-pattern>
+    <dispatcher>REQUEST</dispatcher>
+  </filter-mapping>
+
   <!-- 4. Guest restriction runs fifth — after auth, before CSRF. -->
   <filter-mapping>
     <filter-name>GuestRestrictionFilter</filter-name>
@@ -182,9 +195,8 @@
 
          IMPORTANT: In cross-origin deployments (Vercel → Railway), the
          JSESSIONID cookie must have SameSite=None to be sent on
-         cross-origin requests. This is now handled by SameSiteFilter
-         (which adds "; SameSite=None" to all Set-Cookie headers).
-         Tomcat 11 doesn't support the context.xml sameSiteCookies attribute.
+         cross-origin requests. CookieConfigListener sets SameSite=None via
+         Servlet 6.0 SessionCookieConfig; SameSiteFilter covers app cookies.
     -->
     <session-timeout>60</session-timeout>
     <cookie-config>

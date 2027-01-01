@@ -2,6 +2,7 @@ package passwordgenerator.controller;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Collections;
@@ -25,6 +26,7 @@ import passwordgenerator.dao.UserPasswordDAO;
 import passwordgenerator.models.PasswordModel;
 import passwordgenerator.utilities.EntropyUtils;
 import passwordgenerator.utilities.PasswordGeneratorUtils;
+import passwordgenerator.vault.VaultUnavailableException;
 
 /**
  * CHANGE 6: Path renamed /ProcessForm1 → /api/passwords/generate
@@ -184,10 +186,16 @@ public class PasswordGenerationController extends HttpServlet {
 
             // Only persist history for authenticated (non-guest) users.
             // Guests can still generate passwords but the result is not stored.
+            boolean historySaved = false;
             if (!GUEST_USERNAME.equals(username)) {
-                UserPasswordDAO.saveGeneratedPasswordDetails(pass);
-                logger.info("Password generated and saved for user=" + username
-                        + " platform=" + platform);
+                // Without a working vault the password is still returned, but it is
+                // never stored unencrypted.
+                try {
+                    UserPasswordDAO.saveGeneratedPasswordDetails(pass);
+                    historySaved = true;
+                } catch (SQLException | VaultUnavailableException e) {
+                    logger.severe("Generated password was not added to history: " + e.getMessage());
+                }
             } else {
                 logger.info("Password generated (not saved) for guest, platform=" + platform);
             }
@@ -203,6 +211,7 @@ public class PasswordGenerationController extends HttpServlet {
             data.put("platform",      platform.trim());
             data.put("entropyBits",   entropy);
             data.put("strengthLabel", strength);
+            data.put("historySaved",  historySaved);
 
             response.setStatus(HttpServletResponse.SC_OK);
             out.print(gson.toJson(ApiResponse.ok(data)));

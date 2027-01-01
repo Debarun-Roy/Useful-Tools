@@ -1,0 +1,2544 @@
+[
+  {
+    "id": "text-001",
+    "value": ":)",
+    "name": "Smile",
+    "kind": "ascii",
+    "category": "happy",
+    "tags": [
+      "happy",
+      "smile"
+    ],
+    "codepoints": [
+      "003A",
+      "0029"
+    ],
+    "sortOrder": 0
+  },
+  {
+    "id": "text-002",
+    "value": ":-)",
+    "name": "Nosed smile",
+    "kind": "ascii",
+    "category": "happy",
+    "tags": [
+      "happy",
+      "nosed smile"
+    ],
+    "codepoints": [
+      "003A",
+      "002D",
+      "0029"
+    ],
+    "sortOrder": 1
+  },
+  {
+    "id": "text-003",
+    "value": ":D",
+    "name": "Big smile",
+    "kind": "ascii",
+    "category": "happy",
+    "tags": [
+      "happy",
+      "big smile"
+    ],
+    "codepoints": [
+      "003A",
+      "0044"
+    ],
+    "sortOrder": 2
+  },
+  {
+    "id": "text-004",
+    "value": ":-D",
+    "name": "Nosed grin",
+    "kind": "ascii",
+    "category": "happy",
+    "tags": [
+      "happy",
+      "nosed grin"
+    ],
+    "codepoints": [
+      "003A",
+      "002D",
+      "0044"
+    ],
+    "sortOrder": 3
+  },
+  {
+    "id": "text-005",
+    "value": ":))",
+    "name": "Double smile",
+    "kind": "ascii",
+    "category": "happy",
+    "tags": [
+      "happy",
+      "double smile"
+    ],
+    "codepoints": [
+      "003A",
+      "0029",
+      "0029"
+    ],
+    "sortOrder": 4
+  },
+  {
+    "id": "text-006",
+    "value": "XD",
+    "name": "Laughing eyes",
+    "kind": "ascii",
+    "category": "happy",
+    "tags": [
+      "happy",
+      "laughing eyes"
+    ],
+    "codepoints": [
+      "0058",
+      "0044"
+    ],
+    "sortOrder": 5
+  },
+  {
+    "id": "text-007",
+    "value": "=)",
+    "name": "Equal smile",
+    "kind": "ascii",
+    "category": "happy",
+    "tags": [
+      "happy",
+      "equal smile"
+    ],
+    "codepoints": [
+      "003D",
+      "0029"
+    ],
+    "sortOrder": 6
+  },
+  {
+    "id": "text-008",
+    "value": ":]",
+    "name": "Bracket smile",
+    "kind": "ascii",
+    "category": "happy",
+    "tags": [
+      "happy",
+      "bracket smile"
+    ],
+    "codepoints": [
+      "003A",
+      "005D"
+    ],
+    "sortOrder": 7
+  },
+  {
+    "id": "text-009",
+    "value": ";)",
+    "name": "Wink",
+    "kind": "ascii",
+    "category": "wink",
+    "tags": [
+      "wink",
+      "wink"
+    ],
+    "codepoints": [
+      "003B",
+      "0029"
+    ],
+    "sortOrder": 8
+  },
+  {
+    "id": "text-010",
+    "value": ";-)",
+    "name": "Nosed wink",
+    "kind": "ascii",
+    "category": "wink",
+    "tags": [
+      "wink",
+      "nosed wink"
+    ],
+    "codepoints": [
+      "003B",
+      "002D",
+      "0029"
+    ],
+    "sortOrder": 9
+  },
+  {
+    "id": "text-011",
+    "value": ":P",
+    "name": "Tongue out",
+    "kind": "ascii",
+    "category": "playful",
+    "tags": [
+      "playful",
+      "tongue out"
+    ],
+    "codepoints": [
+      "003A",
+      "0050"
+    ],
+    "sortOrder": 10
+  },
+  {
+    "id": "text-012",
+    "value": ":-P",
+    "name": "Nosed tongue",
+    "kind": "ascii",
+    "category": "playful",
+    "tags": [
+      "playful",
+      "nosed tongue"
+    ],
+    "codepoints": [
+      "003A",
+      "002D",
+      "0050"
+    ],
+    "sortOrder": 11
+  },
+  {
+    "id": "text-013",
+    "value": ";P",
+    "name": "Winking tongue",
+    "kind": "ascii",
+    "category": "playful",
+    "tags": [
+      "playful",
+      "winking tongue"
+    ],
+    "codepoints": [
+      "003B",
+      "0050"
+    ],
+    "sortOrder": 12
+  },
+  {
+    "id": "text-014",
+    "value": ":(",
+    "name": "Sad",
+    "kind": "ascii",
+    "category": "sad",
+    "tags": [
+      "sad",
+      "sad"
+    ],
+    "codepoints": [
+      "003A",
+      "0028"
+    ],
+    "sortOrder": 13
+  },
+  {
+    "id": "text-015",
+    "value": ":-(",
+    "name": "Nosed sad",
+    "kind": "ascii",
+    "category": "sad",
+    "tags": [
+      "sad",
+      "nosed sad"
+    ],
+    "codepoints": [
+      "003A",
+      "002D",
+      "0028"
+    ],
+    "sortOrder": 14
+  },
+  {
+    "id": "text-016",
+    "value": ":'(",
+    "name": "Crying",
+    "kind": "ascii",
+    "category": "sad",
+    "tags": [
+      "sad",
+      "crying"
+    ],
+    "codepoints": [
+      "003A",
+      "0027",
+      "0028"
+    ],
+    "sortOrder": 15
+  },
+  {
+    "id": "text-017",
+    "value": ":')",
+    "name": "Tearful smile",
+    "kind": "ascii",
+    "category": "sad",
+    "tags": [
+      "sad",
+      "tearful smile"
+    ],
+    "codepoints": [
+      "003A",
+      "0027",
+      "0029"
+    ],
+    "sortOrder": 16
+  },
+  {
+    "id": "text-018",
+    "value": ":((",
+    "name": "Double sad",
+    "kind": "ascii",
+    "category": "sad",
+    "tags": [
+      "sad",
+      "double sad"
+    ],
+    "codepoints": [
+      "003A",
+      "0028",
+      "0028"
+    ],
+    "sortOrder": 17
+  },
+  {
+    "id": "text-019",
+    "value": ":O",
+    "name": "Surprised",
+    "kind": "ascii",
+    "category": "surprised",
+    "tags": [
+      "surprised",
+      "surprised"
+    ],
+    "codepoints": [
+      "003A",
+      "004F"
+    ],
+    "sortOrder": 18
+  },
+  {
+    "id": "text-020",
+    "value": ":-O",
+    "name": "Nosed surprise",
+    "kind": "ascii",
+    "category": "surprised",
+    "tags": [
+      "surprised",
+      "nosed surprise"
+    ],
+    "codepoints": [
+      "003A",
+      "002D",
+      "004F"
+    ],
+    "sortOrder": 19
+  },
+  {
+    "id": "text-021",
+    "value": ":|",
+    "name": "Neutral",
+    "kind": "ascii",
+    "category": "neutral",
+    "tags": [
+      "neutral",
+      "neutral"
+    ],
+    "codepoints": [
+      "003A",
+      "007C"
+    ],
+    "sortOrder": 20
+  },
+  {
+    "id": "text-022",
+    "value": ":-|",
+    "name": "Nosed neutral",
+    "kind": "ascii",
+    "category": "neutral",
+    "tags": [
+      "neutral",
+      "nosed neutral"
+    ],
+    "codepoints": [
+      "003A",
+      "002D",
+      "007C"
+    ],
+    "sortOrder": 21
+  },
+  {
+    "id": "text-023",
+    "value": ":/",
+    "name": "Unsure",
+    "kind": "ascii",
+    "category": "confused",
+    "tags": [
+      "confused",
+      "unsure"
+    ],
+    "codepoints": [
+      "003A",
+      "002F"
+    ],
+    "sortOrder": 22
+  },
+  {
+    "id": "text-024",
+    "value": ":\\",
+    "name": "Backslash unsure",
+    "kind": "ascii",
+    "category": "confused",
+    "tags": [
+      "confused",
+      "backslash unsure"
+    ],
+    "codepoints": [
+      "003A",
+      "005C"
+    ],
+    "sortOrder": 23
+  },
+  {
+    "id": "text-025",
+    "value": ":S",
+    "name": "Thinking face",
+    "kind": "ascii",
+    "category": "confused",
+    "tags": [
+      "confused",
+      "thinking face"
+    ],
+    "codepoints": [
+      "003A",
+      "0053"
+    ],
+    "sortOrder": 24
+  },
+  {
+    "id": "text-026",
+    "value": ">:(",
+    "name": "Angry",
+    "kind": "ascii",
+    "category": "angry",
+    "tags": [
+      "angry",
+      "angry"
+    ],
+    "codepoints": [
+      "003E",
+      "003A",
+      "0028"
+    ],
+    "sortOrder": 25
+  },
+  {
+    "id": "text-027",
+    "value": ">:D",
+    "name": "Angry grin",
+    "kind": "ascii",
+    "category": "angry",
+    "tags": [
+      "angry",
+      "angry grin"
+    ],
+    "codepoints": [
+      "003E",
+      "003A",
+      "0044"
+    ],
+    "sortOrder": 26
+  },
+  {
+    "id": "text-028",
+    "value": "B)",
+    "name": "Sunglasses",
+    "kind": "ascii",
+    "category": "cool",
+    "tags": [
+      "cool",
+      "sunglasses"
+    ],
+    "codepoints": [
+      "0042",
+      "0029"
+    ],
+    "sortOrder": 27
+  },
+  {
+    "id": "text-029",
+    "value": "8-)",
+    "name": "Nosed sunglasses",
+    "kind": "ascii",
+    "category": "cool",
+    "tags": [
+      "cool",
+      "nosed sunglasses"
+    ],
+    "codepoints": [
+      "0038",
+      "002D",
+      "0029"
+    ],
+    "sortOrder": 28
+  },
+  {
+    "id": "text-030",
+    "value": ":*",
+    "name": "Kiss",
+    "kind": "ascii",
+    "category": "affection",
+    "tags": [
+      "affection",
+      "kiss"
+    ],
+    "codepoints": [
+      "003A",
+      "002A"
+    ],
+    "sortOrder": 29
+  },
+  {
+    "id": "text-031",
+    "value": ":-*",
+    "name": "Nosed kiss",
+    "kind": "ascii",
+    "category": "affection",
+    "tags": [
+      "affection",
+      "nosed kiss"
+    ],
+    "codepoints": [
+      "003A",
+      "002D",
+      "002A"
+    ],
+    "sortOrder": 30
+  },
+  {
+    "id": "text-032",
+    "value": "<3",
+    "name": "Heart",
+    "kind": "ascii",
+    "category": "affection",
+    "tags": [
+      "affection",
+      "heart"
+    ],
+    "codepoints": [
+      "003C",
+      "0033"
+    ],
+    "sortOrder": 31
+  },
+  {
+    "id": "text-033",
+    "value": "</3",
+    "name": "Broken heart",
+    "kind": "ascii",
+    "category": "affection",
+    "tags": [
+      "affection",
+      "broken heart"
+    ],
+    "codepoints": [
+      "003C",
+      "002F",
+      "0033"
+    ],
+    "sortOrder": 32
+  },
+  {
+    "id": "text-034",
+    "value": ":3",
+    "name": "Cat mouth",
+    "kind": "ascii",
+    "category": "playful",
+    "tags": [
+      "playful",
+      "cat mouth"
+    ],
+    "codepoints": [
+      "003A",
+      "0033"
+    ],
+    "sortOrder": 33
+  },
+  {
+    "id": "text-035",
+    "value": "O:)",
+    "name": "Angel",
+    "kind": "ascii",
+    "category": "playful",
+    "tags": [
+      "playful",
+      "angel"
+    ],
+    "codepoints": [
+      "004F",
+      "003A",
+      "0029"
+    ],
+    "sortOrder": 34
+  },
+  {
+    "id": "text-036",
+    "value": ">:)",
+    "name": "Devil",
+    "kind": "ascii",
+    "category": "playful",
+    "tags": [
+      "playful",
+      "devil"
+    ],
+    "codepoints": [
+      "003E",
+      "003A",
+      "0029"
+    ],
+    "sortOrder": 35
+  },
+  {
+    "id": "text-037",
+    "value": "I-)",
+    "name": "Sleepy",
+    "kind": "ascii",
+    "category": "sleepy",
+    "tags": [
+      "sleepy",
+      "sleepy"
+    ],
+    "codepoints": [
+      "0049",
+      "002D",
+      "0029"
+    ],
+    "sortOrder": 36
+  },
+  {
+    "id": "text-038",
+    "value": ":X",
+    "name": "Sealed lips",
+    "kind": "ascii",
+    "category": "embarrassed",
+    "tags": [
+      "embarrassed",
+      "sealed lips"
+    ],
+    "codepoints": [
+      "003A",
+      "0058"
+    ],
+    "sortOrder": 37
+  },
+  {
+    "id": "text-039",
+    "value": "^_^",
+    "name": "Happy eyes",
+    "kind": "kaomoji",
+    "category": "happy",
+    "tags": [
+      "happy",
+      "happy eyes"
+    ],
+    "codepoints": [
+      "005E",
+      "005F",
+      "005E"
+    ],
+    "sortOrder": 38
+  },
+  {
+    "id": "text-040",
+    "value": "(^_^)",
+    "name": "Happy round face",
+    "kind": "kaomoji",
+    "category": "happy",
+    "tags": [
+      "happy",
+      "happy round face"
+    ],
+    "codepoints": [
+      "0028",
+      "005E",
+      "005F",
+      "005E",
+      "0029"
+    ],
+    "sortOrder": 39
+  },
+  {
+    "id": "text-041",
+    "value": "(^o^)",
+    "name": "Cheerful",
+    "kind": "kaomoji",
+    "category": "happy",
+    "tags": [
+      "happy",
+      "cheerful"
+    ],
+    "codepoints": [
+      "0028",
+      "005E",
+      "006F",
+      "005E",
+      "0029"
+    ],
+    "sortOrder": 40
+  },
+  {
+    "id": "text-042",
+    "value": "\\(^o^)/",
+    "name": "Joyful arms",
+    "kind": "kaomoji",
+    "category": "happy",
+    "tags": [
+      "happy",
+      "joyful arms"
+    ],
+    "codepoints": [
+      "005C",
+      "0028",
+      "005E",
+      "006F",
+      "005E",
+      "0029",
+      "002F"
+    ],
+    "sortOrder": 41
+  },
+  {
+    "id": "text-043",
+    "value": "(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧",
+    "name": "Sparkling joy",
+    "kind": "kaomoji",
+    "category": "happy",
+    "tags": [
+      "happy",
+      "sparkling joy"
+    ],
+    "codepoints": [
+      "0028",
+      "FF89",
+      "25D5",
+      "30EE",
+      "25D5",
+      "0029",
+      "FF89",
+      "002A",
+      "003A",
+      "FF65",
+      "FF9F",
+      "2727"
+    ],
+    "sortOrder": 42
+  },
+  {
+    "id": "text-044",
+    "value": "(◕‿◕)",
+    "name": "Gentle smile",
+    "kind": "kaomoji",
+    "category": "happy",
+    "tags": [
+      "happy",
+      "gentle smile"
+    ],
+    "codepoints": [
+      "0028",
+      "25D5",
+      "203F",
+      "25D5",
+      "0029"
+    ],
+    "sortOrder": 43
+  },
+  {
+    "id": "text-045",
+    "value": "(＾▽＾)",
+    "name": "Broad smile",
+    "kind": "kaomoji",
+    "category": "happy",
+    "tags": [
+      "happy",
+      "broad smile"
+    ],
+    "codepoints": [
+      "0028",
+      "FF3E",
+      "25BD",
+      "FF3E",
+      "0029"
+    ],
+    "sortOrder": 44
+  },
+  {
+    "id": "text-046",
+    "value": "(≧▽≦)",
+    "name": "Delighted",
+    "kind": "kaomoji",
+    "category": "happy",
+    "tags": [
+      "happy",
+      "delighted"
+    ],
+    "codepoints": [
+      "0028",
+      "2267",
+      "25BD",
+      "2266",
+      "0029"
+    ],
+    "sortOrder": 45
+  },
+  {
+    "id": "text-047",
+    "value": "T_T",
+    "name": "Tears",
+    "kind": "kaomoji",
+    "category": "sad",
+    "tags": [
+      "sad",
+      "tears"
+    ],
+    "codepoints": [
+      "0054",
+      "005F",
+      "0054"
+    ],
+    "sortOrder": 46
+  },
+  {
+    "id": "text-048",
+    "value": ";_;",
+    "name": "Small tears",
+    "kind": "kaomoji",
+    "category": "sad",
+    "tags": [
+      "sad",
+      "small tears"
+    ],
+    "codepoints": [
+      "003B",
+      "005F",
+      "003B"
+    ],
+    "sortOrder": 47
+  },
+  {
+    "id": "text-049",
+    "value": "(╥﹏╥)",
+    "name": "Crying face",
+    "kind": "kaomoji",
+    "category": "sad",
+    "tags": [
+      "sad",
+      "crying face"
+    ],
+    "codepoints": [
+      "0028",
+      "2565",
+      "FE4F",
+      "2565",
+      "0029"
+    ],
+    "sortOrder": 48
+  },
+  {
+    "id": "text-050",
+    "value": "(ಥ﹏ಥ)",
+    "name": "Sobbing",
+    "kind": "kaomoji",
+    "category": "sad",
+    "tags": [
+      "sad",
+      "sobbing"
+    ],
+    "codepoints": [
+      "0028",
+      "0CA5",
+      "FE4F",
+      "0CA5",
+      "0029"
+    ],
+    "sortOrder": 49
+  },
+  {
+    "id": "text-051",
+    "value": "(｡•́︿•̀｡)",
+    "name": "Downcast",
+    "kind": "kaomoji",
+    "category": "sad",
+    "tags": [
+      "sad",
+      "downcast"
+    ],
+    "codepoints": [
+      "0028",
+      "FF61",
+      "2022",
+      "0301",
+      "FE3F",
+      "2022",
+      "0300",
+      "FF61",
+      "0029"
+    ],
+    "sortOrder": 50
+  },
+  {
+    "id": "text-052",
+    "value": "(ಠ_ಠ)",
+    "name": "Frustrated",
+    "kind": "kaomoji",
+    "category": "angry",
+    "tags": [
+      "angry",
+      "frustrated"
+    ],
+    "codepoints": [
+      "0028",
+      "0CA0",
+      "005F",
+      "0CA0",
+      "0029"
+    ],
+    "sortOrder": 51
+  },
+  {
+    "id": "text-053",
+    "value": "(＃`Д´)",
+    "name": "Furious",
+    "kind": "kaomoji",
+    "category": "angry",
+    "tags": [
+      "angry",
+      "furious"
+    ],
+    "codepoints": [
+      "0028",
+      "FF03",
+      "0060",
+      "0414",
+      "00B4",
+      "0029"
+    ],
+    "sortOrder": 52
+  },
+  {
+    "id": "text-054",
+    "value": "ᕦ(ò_óˇ)ᕤ",
+    "name": "Angry arms",
+    "kind": "kaomoji",
+    "category": "angry",
+    "tags": [
+      "angry",
+      "angry arms"
+    ],
+    "codepoints": [
+      "1566",
+      "0028",
+      "00F2",
+      "005F",
+      "00F3",
+      "02C7",
+      "0029",
+      "1564"
+    ],
+    "sortOrder": 53
+  },
+  {
+    "id": "text-055",
+    "value": "O_O",
+    "name": "Wide eyes",
+    "kind": "kaomoji",
+    "category": "surprised",
+    "tags": [
+      "surprised",
+      "wide eyes"
+    ],
+    "codepoints": [
+      "004F",
+      "005F",
+      "004F"
+    ],
+    "sortOrder": 54
+  },
+  {
+    "id": "text-056",
+    "value": "o_o",
+    "name": "Small wide eyes",
+    "kind": "kaomoji",
+    "category": "surprised",
+    "tags": [
+      "surprised",
+      "small wide eyes"
+    ],
+    "codepoints": [
+      "006F",
+      "005F",
+      "006F"
+    ],
+    "sortOrder": 55
+  },
+  {
+    "id": "text-057",
+    "value": "(⊙_⊙)",
+    "name": "Shock",
+    "kind": "kaomoji",
+    "category": "surprised",
+    "tags": [
+      "surprised",
+      "shock"
+    ],
+    "codepoints": [
+      "0028",
+      "2299",
+      "005F",
+      "2299",
+      "0029"
+    ],
+    "sortOrder": 56
+  },
+  {
+    "id": "text-058",
+    "value": "(・_・?)",
+    "name": "Puzzled",
+    "kind": "kaomoji",
+    "category": "confused",
+    "tags": [
+      "confused",
+      "puzzled"
+    ],
+    "codepoints": [
+      "0028",
+      "30FB",
+      "005F",
+      "30FB",
+      "003F",
+      "0029"
+    ],
+    "sortOrder": 57
+  },
+  {
+    "id": "text-059",
+    "value": "(⊙_☉)",
+    "name": "Questioning",
+    "kind": "kaomoji",
+    "category": "confused",
+    "tags": [
+      "confused",
+      "questioning"
+    ],
+    "codepoints": [
+      "0028",
+      "2299",
+      "005F",
+      "2609",
+      "0029"
+    ],
+    "sortOrder": 58
+  },
+  {
+    "id": "text-060",
+    "value": "-_-",
+    "name": "Unimpressed",
+    "kind": "kaomoji",
+    "category": "neutral",
+    "tags": [
+      "neutral",
+      "unimpressed"
+    ],
+    "codepoints": [
+      "002D",
+      "005F",
+      "002D"
+    ],
+    "sortOrder": 59
+  },
+  {
+    "id": "text-061",
+    "value": "(¬_¬)",
+    "name": "Side glance",
+    "kind": "kaomoji",
+    "category": "neutral",
+    "tags": [
+      "neutral",
+      "side glance"
+    ],
+    "codepoints": [
+      "0028",
+      "00AC",
+      "005F",
+      "00AC",
+      "0029"
+    ],
+    "sortOrder": 60
+  },
+  {
+    "id": "text-062",
+    "value": "(・_・)",
+    "name": "Blank face",
+    "kind": "kaomoji",
+    "category": "neutral",
+    "tags": [
+      "neutral",
+      "blank face"
+    ],
+    "codepoints": [
+      "0028",
+      "30FB",
+      "005F",
+      "30FB",
+      "0029"
+    ],
+    "sortOrder": 61
+  },
+  {
+    "id": "text-063",
+    "value": "(^_^;)",
+    "name": "Sweat smile",
+    "kind": "kaomoji",
+    "category": "embarrassed",
+    "tags": [
+      "embarrassed",
+      "sweat smile"
+    ],
+    "codepoints": [
+      "0028",
+      "005E",
+      "005F",
+      "005E",
+      "003B",
+      "0029"
+    ],
+    "sortOrder": 62
+  },
+  {
+    "id": "text-064",
+    "value": "(⁄ ⁄•⁄ω⁄•⁄ ⁄)",
+    "name": "Shy",
+    "kind": "kaomoji",
+    "category": "embarrassed",
+    "tags": [
+      "embarrassed",
+      "shy"
+    ],
+    "codepoints": [
+      "0028",
+      "2044",
+      "0020",
+      "2044",
+      "2022",
+      "2044",
+      "03C9",
+      "2044",
+      "2022",
+      "2044",
+      "0020",
+      "2044",
+      "0029"
+    ],
+    "sortOrder": 63
+  },
+  {
+    "id": "text-065",
+    "value": "(/ω＼)",
+    "name": "Hiding",
+    "kind": "kaomoji",
+    "category": "embarrassed",
+    "tags": [
+      "embarrassed",
+      "hiding"
+    ],
+    "codepoints": [
+      "0028",
+      "002F",
+      "03C9",
+      "FF3C",
+      "0029"
+    ],
+    "sortOrder": 64
+  },
+  {
+    "id": "text-066",
+    "value": "(♥_♥)",
+    "name": "Love eyes",
+    "kind": "kaomoji",
+    "category": "affection",
+    "tags": [
+      "affection",
+      "love eyes"
+    ],
+    "codepoints": [
+      "0028",
+      "2665",
+      "005F",
+      "2665",
+      "0029"
+    ],
+    "sortOrder": 65
+  },
+  {
+    "id": "text-067",
+    "value": "(づ￣ ³￣)づ",
+    "name": "Blowing kiss",
+    "kind": "kaomoji",
+    "category": "affection",
+    "tags": [
+      "affection",
+      "blowing kiss"
+    ],
+    "codepoints": [
+      "0028",
+      "3065",
+      "FFE3",
+      "0020",
+      "00B3",
+      "FFE3",
+      "0029",
+      "3065"
+    ],
+    "sortOrder": 66
+  },
+  {
+    "id": "text-068",
+    "value": "(づ｡◕‿‿◕｡)づ",
+    "name": "Hug",
+    "kind": "kaomoji",
+    "category": "affection",
+    "tags": [
+      "affection",
+      "hug"
+    ],
+    "codepoints": [
+      "0028",
+      "3065",
+      "FF61",
+      "25D5",
+      "203F",
+      "203F",
+      "25D5",
+      "FF61",
+      "0029",
+      "3065"
+    ],
+    "sortOrder": 67
+  },
+  {
+    "id": "text-069",
+    "value": "⊂(・▽・⊂)",
+    "name": "Open arms",
+    "kind": "kaomoji",
+    "category": "affection",
+    "tags": [
+      "affection",
+      "open arms"
+    ],
+    "codepoints": [
+      "2282",
+      "0028",
+      "30FB",
+      "25BD",
+      "30FB",
+      "2282",
+      "0029"
+    ],
+    "sortOrder": 68
+  },
+  {
+    "id": "text-070",
+    "value": "(╯°□°）╯︵ ┻━┻",
+    "name": "Table flip",
+    "kind": "kaomoji",
+    "category": "actions",
+    "tags": [
+      "actions",
+      "table flip"
+    ],
+    "codepoints": [
+      "0028",
+      "256F",
+      "00B0",
+      "25A1",
+      "00B0",
+      "FF09",
+      "256F",
+      "FE35",
+      "0020",
+      "253B",
+      "2501",
+      "253B"
+    ],
+    "sortOrder": 69
+  },
+  {
+    "id": "text-071",
+    "value": "┬─┬ノ( º _ ºノ)",
+    "name": "Put table back",
+    "kind": "kaomoji",
+    "category": "actions",
+    "tags": [
+      "actions",
+      "put table back"
+    ],
+    "codepoints": [
+      "252C",
+      "2500",
+      "252C",
+      "30CE",
+      "0028",
+      "0020",
+      "00BA",
+      "0020",
+      "005F",
+      "0020",
+      "00BA",
+      "30CE",
+      "0029"
+    ],
+    "sortOrder": 70
+  },
+  {
+    "id": "text-072",
+    "value": "┻━┻ ︵ヽ(`Д´)ﾉ︵ ┻━┻",
+    "name": "Double table flip",
+    "kind": "kaomoji",
+    "category": "actions",
+    "tags": [
+      "actions",
+      "double table flip"
+    ],
+    "codepoints": [
+      "253B",
+      "2501",
+      "253B",
+      "0020",
+      "FE35",
+      "30FD",
+      "0028",
+      "0060",
+      "0414",
+      "00B4",
+      "0029",
+      "FF89",
+      "FE35",
+      "0020",
+      "253B",
+      "2501",
+      "253B"
+    ],
+    "sortOrder": 71
+  },
+  {
+    "id": "text-073",
+    "value": "¯\\_(ツ)_/¯",
+    "name": "Shrug",
+    "kind": "kaomoji",
+    "category": "actions",
+    "tags": [
+      "actions",
+      "shrug"
+    ],
+    "codepoints": [
+      "00AF",
+      "005C",
+      "005F",
+      "0028",
+      "30C4",
+      "0029",
+      "005F",
+      "002F",
+      "00AF"
+    ],
+    "sortOrder": 72
+  },
+  {
+    "id": "text-074",
+    "value": "┐(￣ヘ￣)┌",
+    "name": "Small shrug",
+    "kind": "kaomoji",
+    "category": "actions",
+    "tags": [
+      "actions",
+      "small shrug"
+    ],
+    "codepoints": [
+      "2510",
+      "0028",
+      "FFE3",
+      "30D8",
+      "FFE3",
+      "0029",
+      "250C"
+    ],
+    "sortOrder": 73
+  },
+  {
+    "id": "text-075",
+    "value": "(＾▽＾)／",
+    "name": "Wave",
+    "kind": "kaomoji",
+    "category": "actions",
+    "tags": [
+      "actions",
+      "wave"
+    ],
+    "codepoints": [
+      "0028",
+      "FF3E",
+      "25BD",
+      "FF3E",
+      "0029",
+      "FF0F"
+    ],
+    "sortOrder": 74
+  },
+  {
+    "id": "text-076",
+    "value": "(￣^￣)ゞ",
+    "name": "Salute",
+    "kind": "kaomoji",
+    "category": "actions",
+    "tags": [
+      "actions",
+      "salute"
+    ],
+    "codepoints": [
+      "0028",
+      "FFE3",
+      "005E",
+      "FFE3",
+      "0029",
+      "309E"
+    ],
+    "sortOrder": 75
+  },
+  {
+    "id": "text-077",
+    "value": "(・∀・)b",
+    "name": "Thumbs up",
+    "kind": "kaomoji",
+    "category": "actions",
+    "tags": [
+      "actions",
+      "thumbs up"
+    ],
+    "codepoints": [
+      "0028",
+      "30FB",
+      "2200",
+      "30FB",
+      "0029",
+      "0062"
+    ],
+    "sortOrder": 76
+  },
+  {
+    "id": "text-078",
+    "value": "ᕦ(ò_ó)ᕤ",
+    "name": "Flex",
+    "kind": "kaomoji",
+    "category": "actions",
+    "tags": [
+      "actions",
+      "flex"
+    ],
+    "codepoints": [
+      "1566",
+      "0028",
+      "00F2",
+      "005F",
+      "00F3",
+      "0029",
+      "1564"
+    ],
+    "sortOrder": 77
+  },
+  {
+    "id": "text-079",
+    "value": "♪┏(・o･)┛♪",
+    "name": "Dance left",
+    "kind": "kaomoji",
+    "category": "actions",
+    "tags": [
+      "actions",
+      "dance left"
+    ],
+    "codepoints": [
+      "266A",
+      "250F",
+      "0028",
+      "30FB",
+      "006F",
+      "FF65",
+      "0029",
+      "251B",
+      "266A"
+    ],
+    "sortOrder": 78
+  },
+  {
+    "id": "text-080",
+    "value": "♪┗(･o･)┓♪",
+    "name": "Dance right",
+    "kind": "kaomoji",
+    "category": "actions",
+    "tags": [
+      "actions",
+      "dance right"
+    ],
+    "codepoints": [
+      "266A",
+      "2517",
+      "0028",
+      "FF65",
+      "006F",
+      "FF65",
+      "0029",
+      "2513",
+      "266A"
+    ],
+    "sortOrder": 79
+  },
+  {
+    "id": "text-081",
+    "value": "(⌐■_■)",
+    "name": "Cool face",
+    "kind": "kaomoji",
+    "category": "cool",
+    "tags": [
+      "cool",
+      "cool face"
+    ],
+    "codepoints": [
+      "0028",
+      "2310",
+      "25A0",
+      "005F",
+      "25A0",
+      "0029"
+    ],
+    "sortOrder": 80
+  },
+  {
+    "id": "text-082",
+    "value": "( ͡° ͜ʖ ͡°)",
+    "name": "Knowing smile",
+    "kind": "kaomoji",
+    "category": "cool",
+    "tags": [
+      "cool",
+      "knowing smile"
+    ],
+    "codepoints": [
+      "0028",
+      "0020",
+      "0361",
+      "00B0",
+      "0020",
+      "035C",
+      "0296",
+      "0020",
+      "0361",
+      "00B0",
+      "0029"
+    ],
+    "sortOrder": 81
+  },
+  {
+    "id": "text-083",
+    "value": "(-_-)zzz",
+    "name": "Sleeping",
+    "kind": "kaomoji",
+    "category": "sleepy",
+    "tags": [
+      "sleepy",
+      "sleeping"
+    ],
+    "codepoints": [
+      "0028",
+      "002D",
+      "005F",
+      "002D",
+      "0029",
+      "007A",
+      "007A",
+      "007A"
+    ],
+    "sortOrder": 82
+  },
+  {
+    "id": "text-084",
+    "value": "(－_－) zzZ",
+    "name": "Tired",
+    "kind": "kaomoji",
+    "category": "sleepy",
+    "tags": [
+      "sleepy",
+      "tired"
+    ],
+    "codepoints": [
+      "0028",
+      "FF0D",
+      "005F",
+      "FF0D",
+      "0029",
+      "0020",
+      "007A",
+      "007A",
+      "005A"
+    ],
+    "sortOrder": 83
+  },
+  {
+    "id": "text-085",
+    "value": "=^_^=",
+    "name": "Cat",
+    "kind": "kaomoji",
+    "category": "animals",
+    "tags": [
+      "animals",
+      "cat"
+    ],
+    "codepoints": [
+      "003D",
+      "005E",
+      "005F",
+      "005E",
+      "003D"
+    ],
+    "sortOrder": 84
+  },
+  {
+    "id": "text-086",
+    "value": "/ᐠ｡ꞈ｡ᐟ\\",
+    "name": "Cat whiskers",
+    "kind": "kaomoji",
+    "category": "animals",
+    "tags": [
+      "animals",
+      "cat whiskers"
+    ],
+    "codepoints": [
+      "002F",
+      "1420",
+      "FF61",
+      "A788",
+      "FF61",
+      "141F",
+      "005C"
+    ],
+    "sortOrder": 85
+  },
+  {
+    "id": "text-087",
+    "value": "ʕ•ᴥ•ʔ",
+    "name": "Bear",
+    "kind": "kaomoji",
+    "category": "animals",
+    "tags": [
+      "animals",
+      "bear"
+    ],
+    "codepoints": [
+      "0295",
+      "2022",
+      "1D25",
+      "2022",
+      "0294"
+    ],
+    "sortOrder": 86
+  },
+  {
+    "id": "text-088",
+    "value": "／(･ × ･)＼",
+    "name": "Bunny",
+    "kind": "kaomoji",
+    "category": "animals",
+    "tags": [
+      "animals",
+      "bunny"
+    ],
+    "codepoints": [
+      "FF0F",
+      "0028",
+      "FF65",
+      "0020",
+      "00D7",
+      "0020",
+      "FF65",
+      "0029",
+      "FF3C"
+    ],
+    "sortOrder": 87
+  },
+  {
+    "id": "text-089",
+    "value": "U・ᴥ・U",
+    "name": "Dog",
+    "kind": "kaomoji",
+    "category": "animals",
+    "tags": [
+      "animals",
+      "dog"
+    ],
+    "codepoints": [
+      "0055",
+      "30FB",
+      "1D25",
+      "30FB",
+      "0055"
+    ],
+    "sortOrder": 88
+  },
+  {
+    "id": "text-090",
+    "value": "><(((°>",
+    "name": "Fish",
+    "kind": "kaomoji",
+    "category": "animals",
+    "tags": [
+      "animals",
+      "fish"
+    ],
+    "codepoints": [
+      "003E",
+      "003C",
+      "0028",
+      "0028",
+      "0028",
+      "00B0",
+      "003E"
+    ],
+    "sortOrder": 89
+  },
+  {
+    "id": "text-091",
+    "value": "(•ө•)",
+    "name": "Bird",
+    "kind": "kaomoji",
+    "category": "animals",
+    "tags": [
+      "animals",
+      "bird"
+    ],
+    "codepoints": [
+      "0028",
+      "2022",
+      "04E9",
+      "2022",
+      "0029"
+    ],
+    "sortOrder": 90
+  },
+  {
+    "id": "text-092",
+    "value": "♡",
+    "name": "Outline heart",
+    "kind": "symbol",
+    "category": "hearts",
+    "tags": [
+      "hearts",
+      "outline heart"
+    ],
+    "codepoints": [
+      "2661"
+    ],
+    "sortOrder": 91
+  },
+  {
+    "id": "text-093",
+    "value": "♥",
+    "name": "Solid heart",
+    "kind": "symbol",
+    "category": "hearts",
+    "tags": [
+      "hearts",
+      "solid heart"
+    ],
+    "codepoints": [
+      "2665"
+    ],
+    "sortOrder": 92
+  },
+  {
+    "id": "text-094",
+    "value": "★",
+    "name": "Solid star",
+    "kind": "symbol",
+    "category": "stars",
+    "tags": [
+      "stars",
+      "solid star"
+    ],
+    "codepoints": [
+      "2605"
+    ],
+    "sortOrder": 93
+  },
+  {
+    "id": "text-095",
+    "value": "☆",
+    "name": "Outline star",
+    "kind": "symbol",
+    "category": "stars",
+    "tags": [
+      "stars",
+      "outline star"
+    ],
+    "codepoints": [
+      "2606"
+    ],
+    "sortOrder": 94
+  },
+  {
+    "id": "text-096",
+    "value": "✦",
+    "name": "Four point star",
+    "kind": "symbol",
+    "category": "stars",
+    "tags": [
+      "stars",
+      "four point star"
+    ],
+    "codepoints": [
+      "2726"
+    ],
+    "sortOrder": 95
+  },
+  {
+    "id": "text-097",
+    "value": "✧",
+    "name": "Outline four point star",
+    "kind": "symbol",
+    "category": "stars",
+    "tags": [
+      "stars",
+      "outline four point star"
+    ],
+    "codepoints": [
+      "2727"
+    ],
+    "sortOrder": 96
+  },
+  {
+    "id": "text-098",
+    "value": "✿",
+    "name": "Asterisk flower",
+    "kind": "symbol",
+    "category": "stars",
+    "tags": [
+      "stars",
+      "asterisk flower"
+    ],
+    "codepoints": [
+      "273F"
+    ],
+    "sortOrder": 97
+  },
+  {
+    "id": "text-099",
+    "value": "❀",
+    "name": "Outline flower",
+    "kind": "symbol",
+    "category": "stars",
+    "tags": [
+      "stars",
+      "outline flower"
+    ],
+    "codepoints": [
+      "2740"
+    ],
+    "sortOrder": 98
+  },
+  {
+    "id": "text-100",
+    "value": "→",
+    "name": "Right arrow",
+    "kind": "symbol",
+    "category": "arrows",
+    "tags": [
+      "arrows",
+      "right arrow"
+    ],
+    "codepoints": [
+      "2192"
+    ],
+    "sortOrder": 99
+  },
+  {
+    "id": "text-101",
+    "value": "←",
+    "name": "Left arrow",
+    "kind": "symbol",
+    "category": "arrows",
+    "tags": [
+      "arrows",
+      "left arrow"
+    ],
+    "codepoints": [
+      "2190"
+    ],
+    "sortOrder": 100
+  },
+  {
+    "id": "text-102",
+    "value": "↑",
+    "name": "Up arrow",
+    "kind": "symbol",
+    "category": "arrows",
+    "tags": [
+      "arrows",
+      "up arrow"
+    ],
+    "codepoints": [
+      "2191"
+    ],
+    "sortOrder": 101
+  },
+  {
+    "id": "text-103",
+    "value": "↓",
+    "name": "Down arrow",
+    "kind": "symbol",
+    "category": "arrows",
+    "tags": [
+      "arrows",
+      "down arrow"
+    ],
+    "codepoints": [
+      "2193"
+    ],
+    "sortOrder": 102
+  },
+  {
+    "id": "text-104",
+    "value": "↔",
+    "name": "Left right arrow",
+    "kind": "symbol",
+    "category": "arrows",
+    "tags": [
+      "arrows",
+      "left right arrow"
+    ],
+    "codepoints": [
+      "2194"
+    ],
+    "sortOrder": 103
+  },
+  {
+    "id": "text-105",
+    "value": "⇒",
+    "name": "Double right arrow",
+    "kind": "symbol",
+    "category": "arrows",
+    "tags": [
+      "arrows",
+      "double right arrow"
+    ],
+    "codepoints": [
+      "21D2"
+    ],
+    "sortOrder": 104
+  },
+  {
+    "id": "text-106",
+    "value": "⇔",
+    "name": "Double left right arrow",
+    "kind": "symbol",
+    "category": "arrows",
+    "tags": [
+      "arrows",
+      "double left right arrow"
+    ],
+    "codepoints": [
+      "21D4"
+    ],
+    "sortOrder": 105
+  },
+  {
+    "id": "text-107",
+    "value": "↵",
+    "name": "Return arrow",
+    "kind": "symbol",
+    "category": "arrows",
+    "tags": [
+      "arrows",
+      "return arrow"
+    ],
+    "codepoints": [
+      "21B5"
+    ],
+    "sortOrder": 106
+  },
+  {
+    "id": "text-108",
+    "value": "∞",
+    "name": "Infinity",
+    "kind": "symbol",
+    "category": "math",
+    "tags": [
+      "math",
+      "infinity"
+    ],
+    "codepoints": [
+      "221E"
+    ],
+    "sortOrder": 107
+  },
+  {
+    "id": "text-109",
+    "value": "≠",
+    "name": "Not equal",
+    "kind": "symbol",
+    "category": "math",
+    "tags": [
+      "math",
+      "not equal"
+    ],
+    "codepoints": [
+      "2260"
+    ],
+    "sortOrder": 108
+  },
+  {
+    "id": "text-110",
+    "value": "≈",
+    "name": "Approximately equal",
+    "kind": "symbol",
+    "category": "math",
+    "tags": [
+      "math",
+      "approximately equal"
+    ],
+    "codepoints": [
+      "2248"
+    ],
+    "sortOrder": 109
+  },
+  {
+    "id": "text-111",
+    "value": "≤",
+    "name": "Less than or equal",
+    "kind": "symbol",
+    "category": "math",
+    "tags": [
+      "math",
+      "less than or equal"
+    ],
+    "codepoints": [
+      "2264"
+    ],
+    "sortOrder": 110
+  },
+  {
+    "id": "text-112",
+    "value": "≥",
+    "name": "Greater than or equal",
+    "kind": "symbol",
+    "category": "math",
+    "tags": [
+      "math",
+      "greater than or equal"
+    ],
+    "codepoints": [
+      "2265"
+    ],
+    "sortOrder": 111
+  },
+  {
+    "id": "text-113",
+    "value": "±",
+    "name": "Plus minus",
+    "kind": "symbol",
+    "category": "math",
+    "tags": [
+      "math",
+      "plus minus"
+    ],
+    "codepoints": [
+      "00B1"
+    ],
+    "sortOrder": 112
+  },
+  {
+    "id": "text-114",
+    "value": "×",
+    "name": "Multiplication",
+    "kind": "symbol",
+    "category": "math",
+    "tags": [
+      "math",
+      "multiplication"
+    ],
+    "codepoints": [
+      "00D7"
+    ],
+    "sortOrder": 113
+  },
+  {
+    "id": "text-115",
+    "value": "÷",
+    "name": "Division",
+    "kind": "symbol",
+    "category": "math",
+    "tags": [
+      "math",
+      "division"
+    ],
+    "codepoints": [
+      "00F7"
+    ],
+    "sortOrder": 114
+  },
+  {
+    "id": "text-116",
+    "value": "√",
+    "name": "Square root",
+    "kind": "symbol",
+    "category": "math",
+    "tags": [
+      "math",
+      "square root"
+    ],
+    "codepoints": [
+      "221A"
+    ],
+    "sortOrder": 115
+  },
+  {
+    "id": "text-117",
+    "value": "∑",
+    "name": "Summation",
+    "kind": "symbol",
+    "category": "math",
+    "tags": [
+      "math",
+      "summation"
+    ],
+    "codepoints": [
+      "2211"
+    ],
+    "sortOrder": 116
+  },
+  {
+    "id": "text-118",
+    "value": "∴",
+    "name": "Therefore",
+    "kind": "symbol",
+    "category": "math",
+    "tags": [
+      "math",
+      "therefore"
+    ],
+    "codepoints": [
+      "2234"
+    ],
+    "sortOrder": 117
+  },
+  {
+    "id": "text-119",
+    "value": "∵",
+    "name": "Because",
+    "kind": "symbol",
+    "category": "math",
+    "tags": [
+      "math",
+      "because"
+    ],
+    "codepoints": [
+      "2235"
+    ],
+    "sortOrder": 118
+  },
+  {
+    "id": "text-120",
+    "value": "♩",
+    "name": "Quarter note",
+    "kind": "symbol",
+    "category": "music",
+    "tags": [
+      "music",
+      "quarter note"
+    ],
+    "codepoints": [
+      "2669"
+    ],
+    "sortOrder": 119
+  },
+  {
+    "id": "text-121",
+    "value": "♪",
+    "name": "Eighth note",
+    "kind": "symbol",
+    "category": "music",
+    "tags": [
+      "music",
+      "eighth note"
+    ],
+    "codepoints": [
+      "266A"
+    ],
+    "sortOrder": 120
+  },
+  {
+    "id": "text-122",
+    "value": "♫",
+    "name": "Beamed eighth notes",
+    "kind": "symbol",
+    "category": "music",
+    "tags": [
+      "music",
+      "beamed eighth notes"
+    ],
+    "codepoints": [
+      "266B"
+    ],
+    "sortOrder": 121
+  },
+  {
+    "id": "text-123",
+    "value": "♬",
+    "name": "Beamed sixteenth notes",
+    "kind": "symbol",
+    "category": "music",
+    "tags": [
+      "music",
+      "beamed sixteenth notes"
+    ],
+    "codepoints": [
+      "266C"
+    ],
+    "sortOrder": 122
+  },
+  {
+    "id": "text-124",
+    "value": "♭",
+    "name": "Flat sign",
+    "kind": "symbol",
+    "category": "music",
+    "tags": [
+      "music",
+      "flat sign"
+    ],
+    "codepoints": [
+      "266D"
+    ],
+    "sortOrder": 123
+  },
+  {
+    "id": "text-125",
+    "value": "♯",
+    "name": "Sharp sign",
+    "kind": "symbol",
+    "category": "music",
+    "tags": [
+      "music",
+      "sharp sign"
+    ],
+    "codepoints": [
+      "266F"
+    ],
+    "sortOrder": 124
+  },
+  {
+    "id": "text-126",
+    "value": "✓",
+    "name": "Check mark",
+    "kind": "symbol",
+    "category": "marks",
+    "tags": [
+      "marks",
+      "check mark"
+    ],
+    "codepoints": [
+      "2713"
+    ],
+    "sortOrder": 125
+  },
+  {
+    "id": "text-127",
+    "value": "✔",
+    "name": "Heavy check mark",
+    "kind": "symbol",
+    "category": "marks",
+    "tags": [
+      "marks",
+      "heavy check mark"
+    ],
+    "codepoints": [
+      "2714"
+    ],
+    "sortOrder": 126
+  },
+  {
+    "id": "text-128",
+    "value": "✗",
+    "name": "Cross mark",
+    "kind": "symbol",
+    "category": "marks",
+    "tags": [
+      "marks",
+      "cross mark"
+    ],
+    "codepoints": [
+      "2717"
+    ],
+    "sortOrder": 127
+  },
+  {
+    "id": "text-129",
+    "value": "✘",
+    "name": "Ballot cross",
+    "kind": "symbol",
+    "category": "marks",
+    "tags": [
+      "marks",
+      "ballot cross"
+    ],
+    "codepoints": [
+      "2718"
+    ],
+    "sortOrder": 128
+  },
+  {
+    "id": "text-130",
+    "value": "•",
+    "name": "Bullet",
+    "kind": "symbol",
+    "category": "marks",
+    "tags": [
+      "marks",
+      "bullet"
+    ],
+    "codepoints": [
+      "2022"
+    ],
+    "sortOrder": 129
+  },
+  {
+    "id": "text-131",
+    "value": "…",
+    "name": "Ellipsis",
+    "kind": "symbol",
+    "category": "marks",
+    "tags": [
+      "marks",
+      "ellipsis"
+    ],
+    "codepoints": [
+      "2026"
+    ],
+    "sortOrder": 130
+  },
+  {
+    "id": "text-132",
+    "value": "§",
+    "name": "Section",
+    "kind": "symbol",
+    "category": "marks",
+    "tags": [
+      "marks",
+      "section"
+    ],
+    "codepoints": [
+      "00A7"
+    ],
+    "sortOrder": 131
+  },
+  {
+    "id": "text-133",
+    "value": "¶",
+    "name": "Paragraph",
+    "kind": "symbol",
+    "category": "marks",
+    "tags": [
+      "marks",
+      "paragraph"
+    ],
+    "codepoints": [
+      "00B6"
+    ],
+    "sortOrder": 132
+  },
+  {
+    "id": "text-134",
+    "value": "●",
+    "name": "Solid circle",
+    "kind": "symbol",
+    "category": "shapes",
+    "tags": [
+      "shapes",
+      "solid circle"
+    ],
+    "codepoints": [
+      "25CF"
+    ],
+    "sortOrder": 133
+  },
+  {
+    "id": "text-135",
+    "value": "○",
+    "name": "Outline circle",
+    "kind": "symbol",
+    "category": "shapes",
+    "tags": [
+      "shapes",
+      "outline circle"
+    ],
+    "codepoints": [
+      "25CB"
+    ],
+    "sortOrder": 134
+  },
+  {
+    "id": "text-136",
+    "value": "■",
+    "name": "Solid square",
+    "kind": "symbol",
+    "category": "shapes",
+    "tags": [
+      "shapes",
+      "solid square"
+    ],
+    "codepoints": [
+      "25A0"
+    ],
+    "sortOrder": 135
+  },
+  {
+    "id": "text-137",
+    "value": "□",
+    "name": "Outline square",
+    "kind": "symbol",
+    "category": "shapes",
+    "tags": [
+      "shapes",
+      "outline square"
+    ],
+    "codepoints": [
+      "25A1"
+    ],
+    "sortOrder": 136
+  },
+  {
+    "id": "text-138",
+    "value": "◆",
+    "name": "Solid diamond",
+    "kind": "symbol",
+    "category": "shapes",
+    "tags": [
+      "shapes",
+      "solid diamond"
+    ],
+    "codepoints": [
+      "25C6"
+    ],
+    "sortOrder": 137
+  },
+  {
+    "id": "text-139",
+    "value": "◇",
+    "name": "Outline diamond",
+    "kind": "symbol",
+    "category": "shapes",
+    "tags": [
+      "shapes",
+      "outline diamond"
+    ],
+    "codepoints": [
+      "25C7"
+    ],
+    "sortOrder": 138
+  },
+  {
+    "id": "text-140",
+    "value": "▲",
+    "name": "Triangle up",
+    "kind": "symbol",
+    "category": "shapes",
+    "tags": [
+      "shapes",
+      "triangle up"
+    ],
+    "codepoints": [
+      "25B2"
+    ],
+    "sortOrder": 139
+  },
+  {
+    "id": "text-141",
+    "value": "▼",
+    "name": "Triangle down",
+    "kind": "symbol",
+    "category": "shapes",
+    "tags": [
+      "shapes",
+      "triangle down"
+    ],
+    "codepoints": [
+      "25BC"
+    ],
+    "sortOrder": 140
+  },
+  {
+    "id": "text-142",
+    "value": "✿ • ✿ • ✿",
+    "name": "Flower divider",
+    "kind": "symbol",
+    "category": "decorative",
+    "tags": [
+      "decorative",
+      "flower divider"
+    ],
+    "codepoints": [
+      "273F",
+      "0020",
+      "2022",
+      "0020",
+      "273F",
+      "0020",
+      "2022",
+      "0020",
+      "273F"
+    ],
+    "sortOrder": 141
+  },
+  {
+    "id": "text-143",
+    "value": "☆・。・☆",
+    "name": "Star divider",
+    "kind": "symbol",
+    "category": "decorative",
+    "tags": [
+      "decorative",
+      "star divider"
+    ],
+    "codepoints": [
+      "2606",
+      "30FB",
+      "3002",
+      "30FB",
+      "2606"
+    ],
+    "sortOrder": 142
+  },
+  {
+    "id": "text-144",
+    "value": "♡ ─ ♡ ─ ♡",
+    "name": "Heart divider",
+    "kind": "symbol",
+    "category": "decorative",
+    "tags": [
+      "decorative",
+      "heart divider"
+    ],
+    "codepoints": [
+      "2661",
+      "0020",
+      "2500",
+      "0020",
+      "2661",
+      "0020",
+      "2500",
+      "0020",
+      "2661"
+    ],
+    "sortOrder": 143
+  }
+]

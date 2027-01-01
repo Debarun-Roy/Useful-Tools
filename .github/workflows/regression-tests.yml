@@ -1,0 +1,33 @@
+name: Regression tests
+
+on:
+  push:
+    branches: [development, main]
+  pull_request:
+    branches: [development, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: Useful-Tools/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: usefultools-frontend/package-lock.json
+      - name: Frontend tests
+        working-directory: usefultools-frontend
+        run: npm ci && npm test && npm run test:b1 && npm run test:b2 && npm run lint && npm run build
+      - name: Backend tests and WAR build
+        run: mvn -B -f Useful-Tools/pom.xml clean verify

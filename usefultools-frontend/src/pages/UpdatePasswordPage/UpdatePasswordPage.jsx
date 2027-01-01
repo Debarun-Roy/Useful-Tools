@@ -8,6 +8,9 @@ import styles              from './UpdatePasswordPage.module.css'
 
 const ERROR_MESSAGES = {
   MISSING_PARAMETERS:    'Please fill in all required fields.',
+  INCORRECT_CURRENT_PASSWORD: 'Your current password is incorrect.',
+  ACCOUNT_LOCKED:        'Too many failed attempts. Please wait 15 minutes and try again.',
+  RATE_LIMITED:          'Too many attempts. Please wait a moment before trying again.',
   PASSWORD_TOO_SHORT:    'New password must be at least 8 characters long.',
   USER_NOT_FOUND:        'Account not found. Please sign out and sign in again.',
   // Sprint 6: password history check
@@ -25,6 +28,7 @@ export default function UpdatePasswordPage() {
   const navigate = useNavigate()
   const isGuest = username === 'Guest User'
 
+  const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword,     setNewPassword]     = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error,           setError]           = useState('')
@@ -33,6 +37,11 @@ export default function UpdatePasswordPage() {
 
   async function handleSubmit(e) {
     e.preventDefault()
+
+    if (!currentPassword) {
+      setError('Please enter your current password.')
+      return
+    }
 
     if (!newPassword) {
       setError('Please enter a new password.')
@@ -48,7 +57,7 @@ export default function UpdatePasswordPage() {
     setError('')
 
     try {
-      const { data } = await updatePassword(username, newPassword)
+      const { data } = await updatePassword(currentPassword, newPassword)
 
       if (data.success) {
         setSuccess(true)
@@ -86,6 +95,16 @@ export default function UpdatePasswordPage() {
               <div className={styles.field}>
                 <span className={styles.label}>Account</span>
                 <div className={styles.usernameDisplay}>{username}</div>
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="current-password" className={styles.label}>Current password</label>
+                <input
+                  id="current-password"
+                  type="password"
+                  className={styles.input}
+                  placeholder="Enter your current password"
+                  disabled
+                />
               </div>
               <div className={styles.field}>
                 <label htmlFor="new-password" className={styles.label}>New password</label>
@@ -135,6 +154,21 @@ export default function UpdatePasswordPage() {
         </div>
 
         <div className={styles.field}>
+          <label htmlFor="current-password" className={styles.label}>Current password</label>
+          <input
+            id="current-password"
+            type="password"
+            className={styles.input}
+            value={currentPassword}
+            onChange={e => setCurrentPassword(e.target.value)}
+            autoComplete="current-password"
+            autoFocus
+            disabled={loading}
+            placeholder="Enter your current password"
+          />
+        </div>
+
+        <div className={styles.field}>
           <label htmlFor="new-password" className={styles.label}>New password</label>
           <input
             id="new-password"
@@ -143,7 +177,6 @@ export default function UpdatePasswordPage() {
             value={newPassword}
             onChange={e => setNewPassword(e.target.value)}
             autoComplete="new-password"
-            autoFocus
             disabled={loading}
             placeholder="At least 8 characters"
           />

@@ -1,0 +1,521 @@
+{
+  "schemaVersion": 1,
+  "synthetic": true,
+  "accounts": [
+    {
+      "id": "anonymous",
+      "session": false,
+      "catalog": 401,
+      "mine": 401
+    },
+    {
+      "id": "guest",
+      "username": "Guest User",
+      "role": "guest",
+      "catalog": 200,
+      "mine": 403
+    },
+    {
+      "id": "A",
+      "username": "e0-synthetic-A",
+      "role": "user",
+      "catalog": 200,
+      "mine": 200
+    },
+    {
+      "id": "B",
+      "username": "e0-synthetic-B",
+      "role": "user",
+      "catalog": 200,
+      "mine": 200
+    },
+    {
+      "id": "admin",
+      "username": "e0-synthetic-admin",
+      "role": "admin",
+      "catalog": 200,
+      "mine": 200
+    }
+  ],
+  "copies": [
+    {
+      "inventoryId": "text-001",
+      "codepoints": [
+        "003A",
+        "0029"
+      ]
+    },
+    {
+      "inventoryId": "text-005",
+      "codepoints": [
+        "003A",
+        "0029",
+        "0029"
+      ]
+    },
+    {
+      "inventoryId": "text-070",
+      "codepoints": [
+        "0028",
+        "256F",
+        "00B0",
+        "25A1",
+        "00B0",
+        "FF09",
+        "256F",
+        "FE35",
+        "0020",
+        "253B",
+        "2501",
+        "253B"
+      ]
+    },
+    {
+      "inventoryId": "text-073",
+      "codepoints": [
+        "00AF",
+        "005C",
+        "005F",
+        "0028",
+        "30C4",
+        "0029",
+        "005F",
+        "002F",
+        "00AF"
+      ]
+    },
+    {
+      "inventoryId": "emoji-1f600",
+      "codepoints": [
+        "1F600"
+      ]
+    },
+    {
+      "inventoryId": "emoji-1f44d-1f3fd",
+      "codepoints": [
+        "1F44D",
+        "1F3FD"
+      ]
+    },
+    {
+      "inventoryId": "emoji-1f468-200d-1f469-200d-1f467",
+      "codepoints": [
+        "1F468",
+        "200D",
+        "1F469",
+        "200D",
+        "1F467"
+      ]
+    },
+    {
+      "inventoryId": "emoji-0031-fe0f-20e3",
+      "codepoints": [
+        "0031",
+        "FE0F",
+        "20E3"
+      ]
+    },
+    {
+      "inventoryId": "emoji-2764-fe0f",
+      "codepoints": [
+        "2764",
+        "FE0F"
+      ]
+    },
+    {
+      "inventoryId": "emoji-1f1ee-1f1f3",
+      "codepoints": [
+        "1F1EE",
+        "1F1F3"
+      ]
+    },
+    {
+      "inventoryId": "emoji-1f3f4-e0067-e0062-e0065-e006e-e0067-e007f",
+      "codepoints": [
+        "1F3F4",
+        "E0067",
+        "E0062",
+        "E0065",
+        "E006E",
+        "E0067",
+        "E007F"
+      ]
+    }
+  ],
+  "values": [
+    {
+      "id": "copy-text-001",
+      "value": ":)",
+      "accept": true
+    },
+    {
+      "id": "copy-text-005",
+      "value": ":))",
+      "accept": true
+    },
+    {
+      "id": "copy-text-070",
+      "value": "(\u256f\u00b0\u25a1\u00b0\uff09\u256f\ufe35 \u253b\u2501\u253b",
+      "accept": true
+    },
+    {
+      "id": "copy-text-073",
+      "value": "\u00af\\_(\u30c4)_/\u00af",
+      "accept": true
+    },
+    {
+      "id": "copy-emoji-1f600",
+      "value": "\ud83d\ude00",
+      "accept": true
+    },
+    {
+      "id": "copy-emoji-1f44d-1f3fd",
+      "value": "\ud83d\udc4d\ud83c\udffd",
+      "accept": true
+    },
+    {
+      "id": "copy-emoji-1f468-200d-1f469-200d-1f467",
+      "value": "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67",
+      "accept": true
+    },
+    {
+      "id": "copy-emoji-0031-fe0f-20e3",
+      "value": "1\ufe0f\u20e3",
+      "accept": true
+    },
+    {
+      "id": "copy-emoji-2764-fe0f",
+      "value": "\u2764\ufe0f",
+      "accept": true
+    },
+    {
+      "id": "copy-emoji-1f1ee-1f1f3",
+      "value": "\ud83c\uddee\ud83c\uddf3",
+      "accept": true
+    },
+    {
+      "id": "copy-emoji-1f3f4-e0067-e0062-e0065-e006e-e0067-e007f",
+      "value": "\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f",
+      "accept": true
+    },
+    {
+      "id": "spaces",
+      "value": "  a b  ",
+      "accept": true
+    },
+    {
+      "id": "combining",
+      "value": "e\u0301",
+      "accept": true
+    },
+    {
+      "id": "script",
+      "value": "<script>alert(1)</script>",
+      "accept": true
+    },
+    {
+      "id": "percent",
+      "value": "%_",
+      "accept": true
+    },
+    {
+      "id": "empty",
+      "value": "",
+      "accept": false
+    },
+    {
+      "id": "nul",
+      "value": "x\u0000",
+      "accept": false
+    },
+    {
+      "id": "tab",
+      "value": "x\t",
+      "accept": false
+    },
+    {
+      "id": "newline",
+      "value": "x\n",
+      "accept": false
+    },
+    {
+      "id": "c1",
+      "value": "x\u0085",
+      "accept": false
+    },
+    {
+      "id": "bidi-override",
+      "value": "a\u202e",
+      "accept": false
+    },
+    {
+      "id": "bidi-isolate",
+      "value": "a\u2066",
+      "accept": false
+    },
+    {
+      "id": "surrogate-high",
+      "value": "\ud800",
+      "accept": false
+    },
+    {
+      "id": "surrogate-low",
+      "value": "\udfff",
+      "accept": false
+    },
+    {
+      "id": "only-space",
+      "value": " \u00a0",
+      "accept": false
+    },
+    {
+      "id": "only-mark",
+      "value": "\u0301",
+      "accept": false
+    },
+    {
+      "id": "only-zwj",
+      "value": "\u200d",
+      "accept": false
+    },
+    {
+      "id": "only-vs",
+      "value": "\ufe0f",
+      "accept": false
+    },
+    {
+      "id": "zero-width",
+      "value": "a\u200b",
+      "accept": false
+    },
+    {
+      "id": "soft-hyphen",
+      "value": "a\u00ad",
+      "accept": false
+    },
+    {
+      "id": "unsupported-format",
+      "value": "a\u200c",
+      "accept": false
+    },
+    {
+      "id": "hangul-filler",
+      "value": "\u3164",
+      "accept": false
+    },
+    {
+      "id": "line-separator",
+      "value": "a\u2028",
+      "accept": false
+    },
+    {
+      "id": "private-use",
+      "value": "a\ue000",
+      "accept": false
+    },
+    {
+      "id": "noncharacter",
+      "value": "a\ufdd0",
+      "accept": false
+    },
+    {
+      "id": "unassigned",
+      "value": "a\u0378",
+      "accept": false
+    },
+    {
+      "id": "max-ascii",
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "accept": true
+    },
+    {
+      "id": "over-scalars",
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "accept": false
+    },
+    {
+      "id": "max-supplementary",
+      "value": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+      "accept": true
+    },
+    {
+      "id": "over-bytes",
+      "value": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+      "accept": false
+    },
+    {
+      "id": "custom-zwj",
+      "value": "a\u200db",
+      "accept": true
+    },
+    {
+      "id": "tag-fragment",
+      "value": "a\udb40\udc67\udb40\udc7f",
+      "accept": false
+    },
+    {
+      "id": "tag-in-composition",
+      "value": "a \ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f \ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f",
+      "accept": true
+    },
+    {
+      "id": "tag-unterminated",
+      "value": "\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67",
+      "accept": false
+    },
+    {
+      "id": "tag-extra",
+      "value": "\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f\udb40\udc61",
+      "accept": false
+    }
+  ],
+  "libraries": {
+    "empty": [],
+    "fullRecipe": {
+      "owner": "A",
+      "count": 500,
+      "valuePrefix": "synthetic-expression-",
+      "indexStart": 0
+    }
+  },
+  "catalogs": {
+    "full": "../catalog/manifest.json",
+    "priorSyntheticVersion": "e0-fixture-prior",
+    "priorRecipe": "Clone full fixture in isolated DB under prior ID; never claim a real prior release",
+    "brokenImport": "Modify one scalar after copying; retain digest; expect rejection and old pointer",
+    "noActiveCatalog": 503,
+    "disabledForAllRoles": 403
+  },
+  "races": [
+    {
+      "id": "duplicate",
+      "initialCount": 0,
+      "sameOwner": true,
+      "sameValue": true,
+      "statuses": [
+        201,
+        409
+      ],
+      "finalCount": 1
+    },
+    {
+      "id": "quota499",
+      "initialCount": 499,
+      "sameOwner": true,
+      "sameValue": false,
+      "statuses": [
+        201,
+        429
+      ],
+      "finalCount": 500
+    },
+    {
+      "id": "quota500",
+      "initialCount": 500,
+      "sameOwner": true,
+      "sameValue": false,
+      "statuses": [
+        429,
+        429
+      ],
+      "finalCount": 500
+    },
+    {
+      "id": "crossOwner",
+      "initialCount": 0,
+      "sameOwner": false,
+      "sameValue": true,
+      "statuses": [
+        201,
+        201
+      ],
+      "finalCount": 2
+    },
+    {
+      "id": "revision",
+      "initialRevision": 1,
+      "submittedRevisions": [
+        1,
+        1
+      ],
+      "statuses": [
+        200,
+        409
+      ],
+      "finalRevision": 2
+    }
+  ],
+  "fieldBoundaries": {
+    "name": [
+      0,
+      1,
+      80,
+      81
+    ],
+    "tagsRawCount": [
+      0,
+      10,
+      11
+    ],
+    "tagScalars": [
+      0,
+      1,
+      30,
+      31
+    ],
+    "bodyBytes": [
+      16383,
+      16384,
+      16385
+    ],
+    "qScalars": [
+      0,
+      100,
+      101
+    ],
+    "limit": [
+      0,
+      1,
+      60,
+      100,
+      101
+    ],
+    "catalogOffset": [
+      -1,
+      0,
+      5369,
+      5370
+    ],
+    "mineOffset": [
+      -1,
+      0,
+      500,
+      501
+    ]
+  },
+  "securityCases": [
+    "missing-CSRF",
+    "unequal-CSRF",
+    "missing-session-CSRF",
+    "expired-session",
+    "owner",
+    "ownerId",
+    "owner_id",
+    "foreign-update-404",
+    "foreign-delete-404",
+    "foreign-list-excluded",
+    "admin-not-owner",
+    "disabled-direct-api",
+    "disabled-direct-route",
+    "db-null-503",
+    "missing-toggle-403",
+    "failed-toggle-read-503",
+    "request31-rate429",
+    "literal-SQL",
+    "duplicate-JSON-key-400",
+    "unknown-field-400",
+    "missing-required-400",
+    "null-required-400"
+  ],
+  "futureExecution": "All HTTP/browser/race outcomes are expectations, NOT RUN in E0"
+}

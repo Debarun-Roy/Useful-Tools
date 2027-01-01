@@ -458,7 +458,7 @@ function SaveTab({ username }) {
         <div>
           <h2 className={styles.cardTitle}>Save a password</h2>
           <p className={styles.cardHint}>
-            Store an existing password in the vault. It is encrypted with RSA-2048
+            Store an existing password in the vault. It is encrypted with AES-256
             before being written to the database — only you can decrypt it.
           </p>
         </div>
@@ -1169,14 +1169,14 @@ export default function PasswordVaultPage() {
             <span className={styles.heroTitleAccent}>Vault</span>
           </h1>
           <p className={styles.heroSub}>
-            Generate strong passwords, store them encrypted with RSA-2048,
+            Generate strong passwords, store them encrypted with AES-256,
             and retrieve them on demand — all within your private vault.
           </p>
         </div>
         <div className={styles.heroStats}>
           <div className={styles.statCard}>
-            <span className={styles.statValue}>RSA</span>
-            <span className={styles.statLabel}>2048-bit encryption</span>
+            <span className={styles.statValue}>AES</span>
+            <span className={styles.statLabel}>256-bit encryption</span>
           </div>
           <div className={styles.statCard}>
             <span className={styles.statValue}>128</span>

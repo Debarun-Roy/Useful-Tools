@@ -10,14 +10,7 @@ function getWindowOrigin() {
   return window.location.origin
 }
 
-function isLocalOrigin(origin) {
-  return origin === 'http://localhost:3000'
-    || origin === 'http://127.0.0.1:3000'
-    || origin === 'http://localhost:5173'
-    || origin === 'http://127.0.0.1:5173'
-}
-
-export function normalizeApiBase(value) {
+export function normalizeApiBase(value, { allowCrossOrigin = false } = {}) {
   if (!value || !value.trim()) {
     return '/api'
   }
@@ -40,8 +33,19 @@ export function normalizeApiBase(value) {
     return '/api'
   }
 
-  if (apiOrigin === currentOrigin || isLocalOrigin(currentOrigin)) {
+  if (apiOrigin === currentOrigin) {
     return normalized
+  }
+
+  // Local staging development can call Railway directly. A Vercel production
+  // build uses the project-scoped staging rewrite so its session cookie is
+  // first-party to the browser.
+  if (allowCrossOrigin) {
+    try {
+      if (new URL(normalized).protocol === 'https:') return normalized
+    } catch {
+      return '/api'
+    }
   }
 
   console.warn(
@@ -50,6 +54,10 @@ export function normalizeApiBase(value) {
   return '/api'
 }
 
-export function resolveApiBase(envValue) {
+export function resolveApiBase(envValue, stagingEnvValue, useStagingProxy = false) {
+  if (stagingEnvValue && stagingEnvValue.trim()) {
+    if (useStagingProxy) return '/api'
+    return normalizeApiBase(stagingEnvValue, { allowCrossOrigin: true })
+  }
   return normalizeApiBase(envValue)
 }

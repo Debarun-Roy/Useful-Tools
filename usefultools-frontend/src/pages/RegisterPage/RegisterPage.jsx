@@ -2,7 +2,9 @@ import { useState }          from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useGoogleReCaptcha } from 'react-google-recaptcha-v3'
 import { registerUser }      from '../../api/apiClient'
+import { CaptchaError, requestCaptchaToken } from '../../auth/recaptcha'
 import AuthLayout            from '../../components/AuthLayout/AuthLayout'
+import RecoveryCodeReveal from '../../components/RecoveryCodeReveal/RecoveryCodeReveal'
 import styles                from './RegisterPage.module.css'
 
 const ERROR_MESSAGES = {
@@ -57,8 +59,6 @@ export default function RegisterPage() {
   // Set once, right after a successful registration. Never fetched again —
   // the server only ever stores a BCrypt hash of this value from this point on.
   const [recoveryCode, setRecoveryCode] = useState('')
-  const [copied,        setCopied]      = useState(false)
-  const [acknowledged,  setAcknowledged] = useState(false)
 
   const { executeRecaptcha } = useGoogleReCaptcha()
   const navigate = useNavigate()
@@ -76,6 +76,11 @@ export default function RegisterPage() {
       return
     }
 
+    if (!import.meta.env.VITE_RECAPTCHA_SITE_KEY) {
+      setError('Captcha is unavailable: independent development configuration is required.');
+      return
+    }
+
     if (!executeRecaptcha) {
       setError('Captcha is still loading. Please wait a moment and try again.')
       return
@@ -85,7 +90,7 @@ export default function RegisterPage() {
     setError('')
 
     try {
-      const recaptchaToken = await executeRecaptcha('register')
+      const recaptchaToken = await requestCaptchaToken(executeRecaptcha, 'register')
       const { data } = await registerUser(username.trim(), password, recaptchaToken)
 
       if (data.success) {
@@ -99,18 +104,13 @@ export default function RegisterPage() {
       } else {
         setError(getErrorMessage(data.errorCode))
       }
-    } catch {
-      setError('Could not reach the server. Please check that Tomcat is running.')
+    } catch (err) {
+      setError(err instanceof CaptchaError
+        ? err.message
+        : 'Could not reach the server. Please check that Tomcat is running.')
     } finally {
       setLoading(false)
     }
-  }
-
-  function handleCopyCode() {
-    navigator.clipboard.writeText(recoveryCode).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    })
   }
 
   if (success) {
@@ -121,49 +121,21 @@ export default function RegisterPage() {
         </div>
 
         {recoveryCode && (
-          <>
-            <div className={styles.recoveryWarning}>
-              Save your recovery code now. It will not be shown again — you'll
-              need it if you ever forget your password, and losing it means an
-              administrator has to issue you a new one.
-            </div>
-
-            <div className={styles.recoveryCodeBox}>
-              <code className={styles.recoveryCodeValue}>{recoveryCode}</code>
-              <button
-                type="button"
-                className={styles.copyButton}
-                onClick={handleCopyCode}
-              >
-                {copied ? 'Copied' : 'Copy'}
-              </button>
-            </div>
-
-            <label className={styles.acknowledgeRow}>
-              <input
-                type="checkbox"
-                checked={acknowledged}
-                onChange={e => setAcknowledged(e.target.checked)}
-              />
-              I've saved this recovery code somewhere safe.
-            </label>
-
-            <button
-              type="button"
-              className={styles.button}
-              disabled={!acknowledged}
-              onClick={() => navigate('/login')}
-            >
-              Continue to sign in
-            </button>
-          </>
+          <RecoveryCodeReveal
+            code={recoveryCode}
+            warning="Save your recovery code now. It will not be shown again — you'll need it if you ever forget your password, and losing it means an administrator has to issue you a new one."
+            onContinue={() => navigate('/login')}
+          />
         )}
       </AuthLayout>
     )
   }
 
+  const localCaptchaUnavailable = import.meta.env.MODE === 'development' && !import.meta.env.VITE_RECAPTCHA_SITE_KEY
+
   return (
     <AuthLayout title="Create account">
+      {localCaptchaUnavailable && <p role="status">Local account login, registration and captcha recovery are unavailable until independent localhost reCAPTCHA keys are configured. Guest access remains available.</p>}
 
       <form onSubmit={handleSubmit} noValidate>
 

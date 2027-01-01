@@ -38,10 +38,23 @@
 
 import { resolveApiBase } from './apiBase'
 
-const BASE = resolveApiBase(import.meta.env.VITE_API_BASE)
+const BASE = resolveApiBase(
+  import.meta.env.VITE_API_BASE,
+  import.meta.env.VITE_API_BASE_STAGING,
+  import.meta.env.PROD
+)
 
 let unauthorizedHandler = null
-let unauthorizedHandled = false
+let authEpoch = 0
+
+export function currentAuthEpoch() {
+  return authEpoch
+}
+
+export function advanceAuthEpoch() {
+  authEpoch += 1
+  return authEpoch
+}
 
 
 // ─────────────────────────────────────────────────────────────
@@ -104,7 +117,6 @@ function getCsrfToken() {
 
 export function setUnauthorizedHandler(handler) {
   unauthorizedHandler = handler
-  unauthorizedHandled = false
 }
 
 export function registerUnauthorizedHandler(handler) {
@@ -113,7 +125,6 @@ export function registerUnauthorizedHandler(handler) {
   return () => {
     if (unauthorizedHandler === handler) {
       unauthorizedHandler = null
-      unauthorizedHandled = false
     }
   }
 }
@@ -136,8 +147,10 @@ async function parseResponseBody(response) {
 
 export async function request(
   path,
-  { method = 'GET', body = null, isForm = false, isJson = false } = {}
+  { method = 'GET', body = null, isForm = false, isJson = false, signal, jsonText = null, binary = false, suppressUnauthorized = false } = {}
 ) {
+
+  const requestEpoch = authEpoch
 
   const headers = {}
 
@@ -163,30 +176,33 @@ export async function request(
     encodedBody = JSON.stringify(body)
   }
 
+  if (jsonText !== null) {
+    headers['Content-Type'] = 'application/json'
+    encodedBody = jsonText
+  }
+
   const response = await fetch(`${BASE}${path}`, {
     method,
     credentials: 'include',
+    signal,
     headers,
     body: encodedBody
   })
 
+  if (binary && response.ok && response.headers.get('Content-Type')?.split(';')[0] === 'application/zip') {
+    return { status: response.status, blob: await response.blob() }
+  }
   const data = await parseResponseBody(response)
 
   if (
     response.status === 401 &&
     unauthorizedHandler &&
-    !unauthorizedHandled &&
-    path !== '/auth/login' &&
-    path !== '/auth/register'
+    !suppressUnauthorized
   ) {
-    unauthorizedHandled = true
-    unauthorizedHandler({ path, status: 401, data })
-  }
-  else if (response.status !== 401) {
-    unauthorizedHandled = false
+    unauthorizedHandler({ path, status: 401, data, authEpoch: requestEpoch })
   }
 
-  return { status: response.status, data }
+  return { status: response.status, data, retryAfter: response.headers.get('Retry-After') }
 }
 
 
@@ -240,12 +256,12 @@ export const requestPasswordReset =
     })
 
 export const updatePassword =
-  (username, updatedPassword) =>
+  (currentPassword, updatedPassword) =>
     request('/auth/update-password', {
       method: 'POST',
       isForm: true,
       body: {
-        username,
+        current_password: currentPassword,
         updated_password: updatedPassword
       }
     })
@@ -254,10 +270,10 @@ export const logoutUser =
   () => request('/auth/logout', { method: 'POST' })
 
 export const fetchCsrfToken =
-  () => request('/auth/csrf-token')
+  ({ suppressUnauthorized = false } = {}) => request('/auth/csrf-token', { suppressUnauthorized })
 
 export const validateSession =
-  () => request('/auth/session-status')
+  () => request('/auth/session-status', { suppressUnauthorized: true })
 
 
 // ─────────────────────────────────────────────────────────────
@@ -619,7 +635,7 @@ export const fetchUnits =
 // ─────────────────────────────────────────────────────────────
 
 export const fetchToolStatus =
-  () => request('/tools/status')
+  (signal) => request('/tools/status', { signal })
 
 export const fetchAdminUsers =
   () => request('/admin/users')
@@ -651,13 +667,14 @@ export const resetUserRecoveryCode =
 export const fetchAdminToolToggles =
   () => request('/admin/tool-toggles')
 
-export const updateToolToggle =
-  (toolPath, enabled) =>
-    request('/admin/tool-toggles', {
-      method: 'PUT',
-      isJson: true,
-      body: { toolPath, enabled }
-    })
+export const updateToolToggle = async (toolPath, enabled) => {
+  const result = await request('/admin/tool-toggles', { method: 'PUT', isJson: true, body: { toolPath, enabled } })
+  if (toolPath === '/emote-utils' && result.data?.success) {
+    window.dispatchEvent(new Event('emote-availability'))
+    try { localStorage.setItem('emote-availability', String(Date.now())) } catch { /* periodic checks still apply */ }
+  }
+  return result
+}
 
 
 // ─────────────────────────────────────────────────────────────
@@ -835,4 +852,22 @@ export const deleteRegexPattern = (id) =>
   request(`/regex/user/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   })
-  
+
+// B1 specification preview; no generation or export.
+export const fetchBackendCatalog = (signal) => request('/backend-support/catalog', { signal })
+export const validateBackendSpec = (body, signal) => request('/backend-support/validate', { method: 'POST', body, isJson: true, signal })
+export const validateBackendDraft = (text, signal) => request('/backend-support/validate', { method: 'POST', jsonText: '{"request":' + text + '}', signal })
+
+// B2: literal JSON preserves duplicate keys for strict server decoding.
+export const generateBackendSchema = (text, signal) => request('/backend-support/generate', { method: 'POST', jsonText: '{"request":' + text + '}', signal })
+export const exportBackendSchema = (text, digest, signal) => request('/backend-support/export', { method: 'POST', jsonText: '{"request":' + text + ',"expectedDigest":' + JSON.stringify(digest) + '}', signal, binary: true })
+
+// Bounded catalog reads use the shared credentialed/session-aware client.
+export const fetchEmoteCategories = (params = {}, signal) => request(`/emotes/categories?${new URLSearchParams(params)}`, { signal })
+export const fetchEmoteCatalog = (params, signal) => request(`/emotes/catalog?${new URLSearchParams(params)}`, { signal })
+export const fetchMyEmotes = (params = {}, signal) => request(`/emotes/mine?${new URLSearchParams(params)}`, { signal })
+export const saveMyEmote = (entry, signal) => {
+  const { id, revision, name, value, kind, categoryId, tags } = entry
+  return request(`/emotes/mine${id ? `/${encodeURIComponent(id)}` : ''}`, { method: id ? 'PUT' : 'POST', isJson: true, body: { name, value, kind, categoryId, tags, ...(id ? { revision } : {}) }, signal })
+}
+export const deleteMyEmote = (entry, signal) => request(`/emotes/mine/${encodeURIComponent(entry.id)}?revision=${entry.revision}`, { method: 'DELETE', signal })

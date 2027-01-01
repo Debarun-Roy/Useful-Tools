@@ -3,6 +3,7 @@ package passwordgenerator.controller;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.LinkedHashMap;
+import java.util.Map;
 
 import com.google.gson.Gson;
 
@@ -15,12 +16,11 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 /**
- * Session Status Endpoint for Analytics & Debugging.
+ * Session Status Endpoint used to restore a browser's authenticated state.
  *
  * This endpoint allows the frontend to explicitly verify that the session is
- * still valid after login. It's primarily used for debugging session issues
- * and ensuring the JSESSIONID cookie is being transmitted properly in
- * cross-origin deployments (Vercel → Railway).
+ * still valid after a page reload. It intentionally does not expose the
+ * container's session identifier or session timing details.
  *
  * GET /api/auth/session-status
  *
@@ -30,15 +30,15 @@ import jakarta.servlet.http.HttpSession;
  *     "success": true,
  *     "data": {
  *       "username": "user123",
+ *       "role": "user",
  *       "authenticated": true
  *     }
  *   }
  *
- *   401 Unauthorized (session expired or missing):
+ *   200 OK (session expired or missing; a visitor who is not signed in is not an error):
  *   {
- *     "success": false,
- *     "errorCode": "UNAUTHENTICATED",
- *     "error": "Session has expired. Please log in again."
+ *     "success": true,
+ *     "data": { "authenticated": false }
  *   }
  */
 @WebServlet("/api/auth/session-status")
@@ -57,35 +57,20 @@ public class SessionStatusController extends HttpServlet {
         try (PrintWriter out = response.getWriter()) {
 
             HttpSession session = request.getSession(false);
-            
-            if (session == null) {
-                // No session exists at all (JSESSIONID cookie not sent or invalid)
-                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                out.print(gson.toJson(ApiResponse.fail(
-                        "No session found. Please log in.",
-                        "UNAUTHENTICATED")));
-                return;
-            }
-
-            String username = (String) session.getAttribute("username");
+            String username = session == null ? null : (String) session.getAttribute("username");
 
             if (username == null || username.isBlank()) {
-                // Session exists but has no username (not authenticated)
-                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                out.print(gson.toJson(ApiResponse.fail(
-                        "Session exists but not authenticated. Please log in.",
-                        "UNAUTHENTICATED")));
+                response.setStatus(HttpServletResponse.SC_OK);
+                out.print(gson.toJson(ApiResponse.ok(Map.of("authenticated", false))));
                 return;
             }
 
             // Session is valid and authenticated
             LinkedHashMap<String, Object> data = new LinkedHashMap<>();
+            Object role = session.getAttribute("role");
             data.put("username", username);
+            data.put("role", role == null ? "user" : role);
             data.put("authenticated", true);
-            data.put("sessionId", session.getId());
-            data.put("creationTime", session.getCreationTime());
-            data.put("lastAccessedTime", session.getLastAccessedTime());
-            data.put("maxInactiveInterval", session.getMaxInactiveInterval());
 
             response.setStatus(HttpServletResponse.SC_OK);
             out.print(gson.toJson(ApiResponse.ok(data)));

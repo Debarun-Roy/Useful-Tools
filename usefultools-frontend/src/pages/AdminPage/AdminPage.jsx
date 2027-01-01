@@ -29,6 +29,8 @@ import FeedbackTab  from './FeedbackTab'
 // ── Tool metadata (for display in the toggles tab) ──────────────────────────
 
 const TOOL_META = {
+  '/emote-utils': { icon: ':)', label: 'EmoteUtils' },
+  '/backend-support': { icon: '⌘', label: 'Backend Support (admin preview when disabled)' },
   '/calculator':    { icon: '🧮', label: 'Calculator' },
   '/analyser':      { icon: '🔢', label: 'Number Analyser' },
   '/vault':         { icon: '🔐', label: 'Password Vault' },
@@ -59,11 +61,12 @@ function RoleBadge({ role }) {
 
 // ── Toggle switch ───────────────────────────────────────────────────────────
 
-function ToggleSwitch({ checked, onChange, disabled, id }) {
+function ToggleSwitch({ checked, onChange, disabled, id, label }) {
   return (
     <label className={`${styles.toggle} ${disabled ? styles.toggleDisabled : ''}`} htmlFor={id}>
       <input
         id={id}
+        aria-label={label}
         type="checkbox"
         checked={checked}
         onChange={e => !disabled && onChange(e.target.checked)}
@@ -448,8 +451,8 @@ function ToolTogglesTab() {
       )}
 
       <p className={styles.togglesHint}>
-        Disabling a tool hides it from the dashboard for regular users. Admins
-        can still navigate to all tools regardless of toggle state.
+        Disabling a tool restricts access for regular users. EmoteUtils is also
+        unavailable to admins while disabled; other tools retain their existing admin access.
       </p>
 
       {loading && <div className={styles.loadingRow}>Loading tool statuses…</div>}
@@ -459,7 +462,7 @@ function ToolTogglesTab() {
         <div className={styles.togglesGrid}>
           {sortedPaths.map(path => {
             const meta    = TOOL_META[path]
-            const enabled = toggles[path] !== false // default to true if unknown
+            const enabled = ['/backend-support', '/emote-utils'].includes(path) ? toggles[path] === true : toggles[path] !== false // default to true if unknown
             const busy    = working === path
             return (
               <div
@@ -479,6 +482,7 @@ function ToolTogglesTab() {
                   </span>
                   <ToggleSwitch
                     id={`toggle-${path.replace('/', '')}`}
+                    label={`Enable ${meta.label}`}
                     checked={enabled}
                     onChange={val => handleToggle(path, val)}
                     disabled={busy}

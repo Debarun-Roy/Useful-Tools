@@ -3,6 +3,8 @@ import { useNavigate, Link }   from 'react-router-dom'
 import { useGoogleReCaptcha } from 'react-google-recaptcha-v3'
 import { loginUser, loginAsGuest } from '../../api/apiClient'
 import { useAuth }             from '../../auth/useAuth'
+import { getGuestLoginIdentity } from '../../auth/authLifecycle'
+import { CaptchaError, requestCaptchaToken } from '../../auth/recaptcha'
 import AuthLayout              from '../../components/AuthLayout/AuthLayout'
 import styles                  from './LoginPage.module.css'
 
@@ -33,7 +35,7 @@ export default function LoginPage() {
   const [error,    setError]    = useState('')
   const [loading,  setLoading]  = useState(false)
 
-  const { login, authNotice, clearAuthNotice } = useAuth()
+  const { login, beginAuthentication, failAuthentication, authNotice, clearAuthNotice } = useAuth()
   const { executeRecaptcha } = useGoogleReCaptcha()
   const navigate = useNavigate()
 
@@ -45,6 +47,11 @@ export default function LoginPage() {
       return
     }
 
+    if (!import.meta.env.VITE_RECAPTCHA_SITE_KEY) {
+      setError('Captcha is unavailable: independent development configuration is required.');
+      return
+    }
+
     if (!executeRecaptcha) {
       setError('Captcha is still loading. Please wait a moment and try again.')
       return
@@ -52,9 +59,12 @@ export default function LoginPage() {
 
     setLoading(true)
     setError('')
+    let authenticationStarted = false
 
     try {
-      const recaptchaToken = await executeRecaptcha('login')
+      const recaptchaToken = await requestCaptchaToken(executeRecaptcha, 'login')
+      beginAuthentication()
+      authenticationStarted = true
       const { data } = await loginUser(username.trim(), password, recaptchaToken)
 
       if (data.success) {
@@ -64,12 +74,18 @@ export default function LoginPage() {
         // token must come via the response body instead.
         // Role lives inside the data envelope (data.data.role) — Sprint 17.
         login(data.data.username, data.data.csrfToken, data.data.role)
+        authenticationStarted = false
         navigate('/dashboard')
       } else {
+        failAuthentication()
+        authenticationStarted = false
         setError(getErrorMessage(data.errorCode, data.error))
       }
-    } catch {
-      setError('Could not reach the server. Please check that Tomcat is running.')
+    } catch (err) {
+      if (authenticationStarted) failAuthentication()
+      setError(err instanceof CaptchaError
+        ? err.message
+        : 'Could not reach the server. Please check that Tomcat is running.')
     } finally {
       setLoading(false)
     }
@@ -78,27 +94,40 @@ export default function LoginPage() {
   async function handleGuestLogin() {
     setLoading(true)
     setError('')
+    let authenticationStarted = false
+    let responseReceived = false
 
     try {
+      beginAuthentication()
+      authenticationStarted = true
       const { data } = await loginAsGuest()
+      responseReceived = true
+      const guest = getGuestLoginIdentity(data)
 
-      if (data.success) {
-        // Guest login returns the same format as regular login:
-        // username (guest_<UUID>) and csrfToken. Role is inside data.data.
-        login(data.data.username, data.data.csrfToken, data.data.role || 'guest')
+      if (guest) {
+        login(guest.username, guest.csrfToken, guest.role)
+        authenticationStarted = false
         navigate('/dashboard')
       } else {
+        failAuthentication()
+        authenticationStarted = false
         setError(data.error || 'Failed to start guest session.')
       }
     } catch {
-      setError('Could not reach the server. Please check that Tomcat is running.')
+      if (authenticationStarted) failAuthentication()
+      setError(responseReceived
+        ? 'Guest login succeeded, but the application could not finish opening your session. Please try again.'
+        : 'Could not reach the server. Please check that Tomcat is running.')
     } finally {
       setLoading(false)
     }
   }
 
+  const localCaptchaUnavailable = import.meta.env.MODE === 'development' && !import.meta.env.VITE_RECAPTCHA_SITE_KEY
+
   return (
     <AuthLayout title="Sign in">
+      {localCaptchaUnavailable && <p role="status">Local account login, registration and captcha recovery are unavailable until independent localhost reCAPTCHA keys are configured. Guest access remains available.</p>}
 
       <form onSubmit={handleSubmit} noValidate>
 
