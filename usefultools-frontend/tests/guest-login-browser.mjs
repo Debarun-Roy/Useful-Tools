@@ -75,7 +75,7 @@ async function installRoutes(page, { guestLoginSucceeds, emoteEnabled = false, b
 
     if (pathName === '/auth/session-status') {
       if (!cookie.includes('JSESSIONID=synthetic-guest-session')) {
-        return fulfilled(route, 401, { success: false, errorCode: 'UNAUTHENTICATED' })
+        return fulfilled(route, 200, { success: true, data: { authenticated: false } })
       }
       return fulfilled(route, 200, {
         success: true,

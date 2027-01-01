@@ -70,6 +70,15 @@ export async function runAuthLifecycleTests() {
   assert.deepEqual(calls, ['session-status', 'csrf-token'])
   assert.equal(restored.username, 'Guest User')
   assert.equal(restored.role, 'guest')
+  const noCsrf = async () => { throw new Error('CSRF must not be requested without a session') }
+  for (const [answer, expired] of [
+    [{ status: 200, data: { success: true, data: { authenticated: false } } }, true],
+    [{ status: 401, data: { success: false } }, true],
+    [{ status: 500, data: { success: false } }, false],
+  ]) {
+    assert.deepEqual(await restoreSession({ validateSession: async () => answer, fetchCsrfToken: noCsrf }),
+      { authenticated: false, expired })
+  }
   assert.equal(isProtectedRouteReady(state), false)
 
   const api = await loadApiClient()
