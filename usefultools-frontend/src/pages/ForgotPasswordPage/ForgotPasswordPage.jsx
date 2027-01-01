@@ -7,6 +7,7 @@ import {
   requestPasswordReset,
 } from '../../api/apiClient'
 import AuthLayout from '../../components/AuthLayout/AuthLayout'
+import RecoveryCodeReveal from '../../components/RecoveryCodeReveal/RecoveryCodeReveal'
 import styles      from './ForgotPasswordPage.module.css'
 
 // ── Steps ────────────────────────────────────────────────────────────────
@@ -21,7 +22,7 @@ const ERROR_MESSAGES = {
   CAPTCHA_NOT_CONFIGURED: 'Captcha verification is unavailable right now. Please try again later.',
   USER_NOT_FOUND:         'Invalid captcha or username. Please try again.',
   RECOVERY_CODE_REQUIRED: 'Please enter your recovery code.',
-  INVALID_RECOVERY_CODE:  'Invalid recovery code. Please try again.',
+  INVALID_RECOVERY_CODE:  'This recovery code is invalid or has already been used.',
   NEW_PASSWORD_REQUIRED:  'Please enter a new password.',
   PASSWORD_TOO_SHORT:     'Password must be at least 8 characters long.',
   PASSWORD_WEAK:          'Password must include 1 uppercase letter, 1 digit, and 1 special character.',
@@ -52,6 +53,8 @@ export default function ForgotPasswordPage() {
   const [error, setError]     = useState('')
   const [loading, setLoading] = useState(false)
   const [successMessage, setSuccessMessage] = useState('')
+  // Codes are single use, so a successful reset hands back a replacement.
+  const [replacementCode, setReplacementCode] = useState('')
 
   const { executeRecaptcha } = useGoogleReCaptcha()
   const navigate = useNavigate()
@@ -148,10 +151,8 @@ export default function ForgotPasswordPage() {
       )
 
       if (data.success) {
+        setReplacementCode(data.data.recoveryCode)
         setSuccessMessage('Password changed successfully.')
-        setTimeout(() => {
-          navigate('/login')
-        }, 2000)
       } else if (data.errorCode === 'INVALID_RECOVERY_CODE') {
         // Rare race: the code was valid at Step 2 but rejected here (e.g. an
         // admin regenerated it in between). Send the user back to Step 2
@@ -176,6 +177,7 @@ export default function ForgotPasswordPage() {
     setConfirmPassword('')
     setError('')
     setSuccessMessage('')
+    setReplacementCode('')
   }
 
   if (successMessage) {
@@ -184,7 +186,11 @@ export default function ForgotPasswordPage() {
         <div className={styles.success} role="alert">
           {successMessage}
         </div>
-        <p className={styles.footer}>Redirecting to sign in…</p>
+        <RecoveryCodeReveal
+          code={replacementCode}
+          warning="Your old recovery code has been used and no longer works. Save this new one now. It will not be shown again, and losing it means an administrator has to issue you another."
+          onContinue={() => navigate('/login')}
+        />
       </AuthLayout>
     )
   }
@@ -250,7 +256,7 @@ export default function ForgotPasswordPage() {
               autoComplete="off"
               autoFocus
               disabled={loading}
-              placeholder="Paste the code you saved at registration"
+              placeholder="Paste your most recent recovery code"
             />
           </div>
 
