@@ -50,6 +50,20 @@ vault apply
 
 Afterwards, sign in and check the vault. Then delete `/databases/before-vault-migration.db` and any older copies of the database, because they still expose the old passwords. To go back instead, stop the service and restore that backup together with the previous version of the application; the previous version cannot read encrypted entries.
 
+## reCAPTCHA for sign-up, login and password recovery
+
+These three forms ask Google reCAPTCHA v3 for a token in the browser before they call the API. If Google refuses, no API request is sent. Guest login does not use reCAPTCHA, so it can work while the others fail.
+
+1. In the [reCAPTCHA admin console](https://www.google.com/recaptcha/admin), open or create a **Score based (v3)** key for staging. Under **Domains**, add the exact hostname that staging is opened on, without `https://` or a path. Every hostname in use needs to be listed.
+2. In the staging Vercel project, set `VITE_RECAPTCHA_SITE_KEY` to the **site key** for the environment that serves that hostname, then redeploy. Vite copies the value in at build time, so changing it has no effect until a new build.
+3. In the staging Railway service, set the sealed variable `RECAPTCHA_SECRET_KEY` to the **secret key** of the same reCAPTCHA key. Never put the secret key in Vercel.
+
+If it still fails:
+
+- **"The captcha check could not run" and no API request:** the browser console logs the hostname and Google's reason. `Invalid site key` means a wrong or non-v3 site key. No reason usually means that the hostname is not listed under Domains.
+- **`500 CAPTCHA_NOT_CONFIGURED`:** `RECAPTCHA_SECRET_KEY` is missing in Railway.
+- **`403 CAPTCHA_INVALID`:** the Railway log gives the cause. `invalid-input-secret` means a wrong secret; a score below the threshold means that Google judged the visit to be automated.
+
 ## Railway health check
 
 The app exposes `GET /healthz`. It returns `200 ready` only when the SQLite connection opens and the initialized `units` table is queryable; otherwise it returns `503 not ready` without exposing database details. In the staging service's Deploy settings, set **Healthcheck Path** to `/healthz`. Do not change production settings as part of staging setup.

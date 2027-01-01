@@ -4,6 +4,7 @@ import { useGoogleReCaptcha } from 'react-google-recaptcha-v3'
 import { loginUser, loginAsGuest } from '../../api/apiClient'
 import { useAuth }             from '../../auth/useAuth'
 import { getGuestLoginIdentity } from '../../auth/authLifecycle'
+import { CaptchaError, requestCaptchaToken } from '../../auth/recaptcha'
 import AuthLayout              from '../../components/AuthLayout/AuthLayout'
 import styles                  from './LoginPage.module.css'
 
@@ -61,7 +62,7 @@ export default function LoginPage() {
     let authenticationStarted = false
 
     try {
-      const recaptchaToken = await executeRecaptcha('login')
+      const recaptchaToken = await requestCaptchaToken(executeRecaptcha, 'login')
       beginAuthentication()
       authenticationStarted = true
       const { data } = await loginUser(username.trim(), password, recaptchaToken)
@@ -80,9 +81,11 @@ export default function LoginPage() {
         authenticationStarted = false
         setError(getErrorMessage(data.errorCode, data.error))
       }
-    } catch {
+    } catch (err) {
       if (authenticationStarted) failAuthentication()
-      setError('Could not reach the server. Please check that Tomcat is running.')
+      setError(err instanceof CaptchaError
+        ? err.message
+        : 'Could not reach the server. Please check that Tomcat is running.')
     } finally {
       setLoading(false)
     }
