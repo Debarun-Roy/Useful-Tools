@@ -1,0 +1,92 @@
+/* ─── Recovery code reveal (shown once) ─────────────────────────────── */
+.recoveryWarning {
+  background: var(--clr-error-bg);
+  color: var(--clr-error);
+  border: 1px solid var(--clr-error-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-sm) var(--space-md);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  margin-bottom: var(--space-md);
+}
+
+.recoveryCodeBox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  background: rgba(13,17,23,0.6);
+  border: 1px solid var(--clr-dark-border);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-md);
+}
+
+.recoveryCodeValue {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  color: var(--clr-dark-text);
+  word-break: break-all;
+  user-select: all;
+}
+
+.copyButton {
+  flex-shrink: 0;
+  padding: 7px 14px;
+  background: transparent;
+  border: 1px solid var(--clr-accent);
+  border-radius: var(--radius-sm);
+  color: var(--clr-accent);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--transition);
+}
+
+.copyButton:hover {
+  background: rgba(74,144,217,0.12);
+}
+
+.acknowledgeRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  font-size: var(--fs-sm);
+  color: var(--clr-dark-muted);
+  line-height: 1.4;
+  margin-bottom: var(--space-md);
+  cursor: pointer;
+}
+
+.acknowledgeRow input {
+  margin-top: 3px;
+  cursor: pointer;
+}
+
+.button {
+  width: 100%;
+  padding: 13px;
+  margin-top: var(--space-sm);
+  background: linear-gradient(135deg, var(--clr-primary), var(--clr-primary-light));
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(59,111,212,0.3);
+  transition: transform var(--transition), box-shadow var(--transition), opacity var(--transition);
+}
+
+.button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(59,111,212,0.4);
+}
+
+.button:active:not(:disabled) { transform: translateY(0); }
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

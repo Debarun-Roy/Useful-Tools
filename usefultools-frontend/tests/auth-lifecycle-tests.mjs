@@ -12,7 +12,7 @@ import {
   singleFlight,
 } from '../src/auth/authLifecycle.js'
 
-function response(status, data) {
+export function response(status, data) {
   return {
     ok: status >= 200 && status < 300,
     status,
@@ -21,7 +21,7 @@ function response(status, data) {
   }
 }
 
-async function loadApiClient() {
+export async function loadApiClient() {
   const apiBaseSource = await readFile(new URL('../src/api/apiBase.js', import.meta.url), 'utf8')
   const apiBaseUrl = `data:text/javascript;base64,${Buffer.from(apiBaseSource).toString('base64')}`
   let source = await readFile(new URL('../src/api/apiClient.js', import.meta.url), 'utf8')

@@ -256,12 +256,12 @@ export const requestPasswordReset =
     })
 
 export const updatePassword =
-  (username, updatedPassword) =>
+  (currentPassword, updatedPassword) =>
     request('/auth/update-password', {
       method: 'POST',
       isForm: true,
       body: {
-        username,
+        current_password: currentPassword,
         updated_password: updatedPassword
       }
     })

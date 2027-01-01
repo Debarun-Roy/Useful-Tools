@@ -122,3 +122,5 @@ await run('Private Unicode17 golden policy, scalar bounds and caret insertion', 
 await run('Private draft expiry, same-account recovery and identity/logout isolation', checkDraftIsolation)
 const { runAuthLifecycleTests } = await import('./auth-lifecycle-tests.mjs')
 await run('Auth restore, guest-login ordering, stale 401 handling, Strict Mode single-flight and registered login', runAuthLifecycleTests)
+const { runAccountRecoveryTests } = await import('./account-recovery-tests.mjs')
+await run('Admin recovery reset and current-password requests match the backend contract', runAccountRecoveryTests)
