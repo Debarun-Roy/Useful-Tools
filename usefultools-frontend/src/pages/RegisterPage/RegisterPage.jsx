@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useGoogleReCaptcha } from 'react-google-recaptcha-v3'
 import { registerUser }      from '../../api/apiClient'
 import AuthLayout            from '../../components/AuthLayout/AuthLayout'
+import RecoveryCodeReveal from '../../components/RecoveryCodeReveal/RecoveryCodeReveal'
 import styles                from './RegisterPage.module.css'
 
 const ERROR_MESSAGES = {
@@ -57,8 +58,6 @@ export default function RegisterPage() {
   // Set once, right after a successful registration. Never fetched again —
   // the server only ever stores a BCrypt hash of this value from this point on.
   const [recoveryCode, setRecoveryCode] = useState('')
-  const [copied,        setCopied]      = useState(false)
-  const [acknowledged,  setAcknowledged] = useState(false)
 
   const { executeRecaptcha } = useGoogleReCaptcha()
   const navigate = useNavigate()
@@ -111,13 +110,6 @@ export default function RegisterPage() {
     }
   }
 
-  function handleCopyCode() {
-    navigator.clipboard.writeText(recoveryCode).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    })
-  }
-
   if (success) {
     return (
       <AuthLayout title="Account created">
@@ -126,42 +118,11 @@ export default function RegisterPage() {
         </div>
 
         {recoveryCode && (
-          <>
-            <div className={styles.recoveryWarning}>
-              Save your recovery code now. It will not be shown again — you'll
-              need it if you ever forget your password, and losing it means an
-              administrator has to issue you a new one.
-            </div>
-
-            <div className={styles.recoveryCodeBox}>
-              <code className={styles.recoveryCodeValue}>{recoveryCode}</code>
-              <button
-                type="button"
-                className={styles.copyButton}
-                onClick={handleCopyCode}
-              >
-                {copied ? 'Copied' : 'Copy'}
-              </button>
-            </div>
-
-            <label className={styles.acknowledgeRow}>
-              <input
-                type="checkbox"
-                checked={acknowledged}
-                onChange={e => setAcknowledged(e.target.checked)}
-              />
-              I've saved this recovery code somewhere safe.
-            </label>
-
-            <button
-              type="button"
-              className={styles.button}
-              disabled={!acknowledged}
-              onClick={() => navigate('/login')}
-            >
-              Continue to sign in
-            </button>
-          </>
+          <RecoveryCodeReveal
+            code={recoveryCode}
+            warning="Save your recovery code now. It will not be shown again — you'll need it if you ever forget your password, and losing it means an administrator has to issue you a new one."
+            onContinue={() => navigate('/login')}
+          />
         )}
       </AuthLayout>
     )

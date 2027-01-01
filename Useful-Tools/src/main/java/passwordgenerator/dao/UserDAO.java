@@ -145,25 +145,6 @@ public class UserDAO {
         }
     }
 
-    public static void updateUserDetails(String username, String password) {
-        Connection conn = null;
-        PreparedStatement pst = null;
-        try {
-            conn = DatabaseUtils.getSQLite3Connection();
-            logger.info("SQLite3 connection successful");
-            String sql = "UPDATE user_table SET hashed_password = ? WHERE username = ?;";
-            pst = conn.prepareStatement(sql);
-            pst.setString(1, password);
-            pst.setString(2, username);
-            pst.executeUpdate();
-            logger.info("User details updated in database");
-        } catch (SQLException sqle) {
-            sqle.printStackTrace();
-        } finally {
-            DatabaseUtils.closeSQLConnection(conn, pst, null);
-        }
-    }
-
     public static boolean checkIfUserExists(String username) {
         Connection conn = null;
         PreparedStatement pst = null;
@@ -358,23 +339,48 @@ public class UserDAO {
         return USER_CREATED_DATE_FALLBACK;
     }
 
-    public static void updateUserPassword(String username, String password){
-        Connection conn = null;
-        PreparedStatement pst = null;
-        try {
-            conn = DatabaseUtils.getSQLite3Connection();
-            ensureUserProfileSchema(conn);
-            String sql = "UPDATE user_table SET hashed_password = ? WHERE username = ?;";
-            pst = conn.prepareStatement(sql);
-            String hashedPassword = HashingUtils.generateHashedPassword(password);
-            pst.setString(1, hashedPassword);
-            pst.setString(2, username);
-            pst.executeUpdate();
+    /**
+     * Replaces the password of a logged-in user and records it in the history.
+     *
+     * Only applies if the stored hash is still the one the caller verified the
+     * current password against, so a concurrent change or reset wins cleanly.
+     *
+     * @return false if the stored password changed (or the account vanished)
+     *         since {@code verifiedCurrentHash} was read.
+     */
+    public static boolean changePassword(String username, String verifiedCurrentHash, String newPassword)
+            throws SQLException {
+        String newHash = HashingUtils.generateHashedPassword(newPassword);
+        try (Connection conn = DatabaseUtils.getSQLite3Connection()) {
+            PasswordHistoryDAO.ensurePasswordHistorySchema(conn);
+            return updatePasswordAndHistory(conn, username, newHash,
+                    "UPDATE user_table SET hashed_password = ? WHERE username = ? AND hashed_password = ?",
+                    newHash, username, verifiedCurrentHash);
+        }
+    }
+
+    /**
+     * Runs a guarded password update and its history insert as one transaction.
+     * Nothing is written unless the update matches exactly one account.
+     */
+    private static boolean updatePasswordAndHistory(Connection conn, String username, String newHash,
+            String updateSql, String... parameters) throws SQLException {
+        conn.setAutoCommit(false);
+        try (PreparedStatement update = conn.prepareStatement(updateSql)) {
+            for (int i = 0; i < parameters.length; i++) {
+                update.setString(i + 1, parameters[i]);
+            }
+            if (update.executeUpdate() != 1) {
+                conn.rollback();
+                return false;
+            }
+            PasswordHistoryDAO.addToHistory(conn, username, newHash);
+            conn.commit();
             logger.info("User password updated in database");
-        } catch (SQLException sqle) {
-            sqle.printStackTrace();
-        } finally {
-            DatabaseUtils.closeSQLConnection(conn, pst, null);
+            return true;
+        } catch (SQLException | RuntimeException failure) {
+            conn.rollback();
+            throw failure;
         }
     }
 
@@ -392,8 +398,10 @@ public class UserDAO {
      * @param hashedRecoveryCode A BCrypt hash — generate with
      *                           HashingUtils.generateHashedPassword(rawCode).
      *                           Never pass the raw code here.
+     * @return true only if the code was actually saved, so callers never hand out
+     *         a code that cannot work.
      */
-    public static void storeRecoveryCode(String username, String hashedRecoveryCode) {
+    public static boolean storeRecoveryCode(String username, String hashedRecoveryCode) {
         Connection conn = null;
         PreparedStatement pst = null;
         try {
@@ -403,13 +411,15 @@ public class UserDAO {
             pst = conn.prepareStatement(sql);
             pst.setString(1, hashedRecoveryCode);
             pst.setString(2, username);
-            pst.executeUpdate();
-            logger.info("Recovery code stored for " + username);
+            boolean stored = pst.executeUpdate() == 1;
+            if (stored) logger.info("Recovery code stored for " + username);
+            return stored;
         } catch (SQLException sqle) {
             sqle.printStackTrace();
         } finally {
             DatabaseUtils.closeSQLConnection(conn, pst, null);
         }
+        return false;
     }
 
     /**
@@ -454,5 +464,47 @@ public class UserDAO {
             DatabaseUtils.closeSQLConnection(conn, pst, rs);
         }
         return false;
+    }
+
+    /**
+     * Resets a forgotten password, using up the recovery code.
+     *
+     * The code, the password, the login lockout and the password history all
+     * change in one transaction that is conditional on the verified code still
+     * being the stored one. Of several requests racing with the same code, only
+     * one can succeed.
+     *
+     * @param replacementCode Raw code that takes the used one's place, so the
+     *                        account stays recoverable. Only its hash is stored.
+     * @return false if the code is wrong or has already been used or replaced.
+     */
+    public static boolean resetPasswordWithRecoveryCode(String username, String recoveryCode,
+            String newPassword, String replacementCode) throws SQLException {
+        try (Connection conn = DatabaseUtils.getSQLite3Connection()) {
+            ensureUserProfileSchema(conn);
+            PasswordHistoryDAO.ensurePasswordHistorySchema(conn);
+
+            String verifiedHash = null;
+            try (PreparedStatement pst = conn.prepareStatement(
+                    "SELECT recovery_code_hash FROM user_table WHERE username = ?")) {
+                pst.setString(1, username);
+                try (ResultSet rs = pst.executeQuery()) {
+                    if (rs.next()) verifiedHash = rs.getString(1);
+                }
+            }
+            if (verifiedHash == null || verifiedHash.isBlank()
+                    || !BCrypt.checkpw(recoveryCode, verifiedHash)) {
+                return false;
+            }
+
+            // Hash before the transaction: BCrypt is slow and would hold the write lock.
+            String newHash = HashingUtils.generateHashedPassword(newPassword);
+            String replacementHash = HashingUtils.generateHashedPassword(replacementCode);
+            return updatePasswordAndHistory(conn, username, newHash,
+                    "UPDATE user_table SET hashed_password = ?, recovery_code_hash = ?, "
+                    + "failed_attempts = 0, locked_until = NULL "
+                    + "WHERE username = ? AND recovery_code_hash = ?",
+                    newHash, replacementHash, username, verifiedHash);
+        }
     }
 }

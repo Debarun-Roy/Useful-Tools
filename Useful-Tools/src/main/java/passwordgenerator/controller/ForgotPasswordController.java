@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 import org.mindrot.jbcrypt.BCrypt;
@@ -19,7 +20,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import passwordgenerator.dao.PasswordHistoryDAO;
 import passwordgenerator.dao.UserDAO;
-import passwordgenerator.utilities.HashingUtils;
 
 /**
  * ForgotPasswordController — Step 3 (final) of the forgot-password flow.
@@ -49,6 +49,10 @@ import passwordgenerator.utilities.HashingUtils;
  *      requests are stateless and a client could otherwise call this
  *      endpoint directly, skipping Step 2 entirely.
  *
+ * Recovery codes are single use: a successful reset uses up the code and returns
+ * a fresh one, which the client must show to the user once. Validation failures
+ * (weak or reused password) do not use up the code.
+ *
  * Public, pre-authentication endpoint — see AuthFilter.PUBLIC_PATHS and
  * CsrfFilter.PUBLIC_PATHS.
  */
@@ -70,7 +74,9 @@ public class ForgotPasswordController extends HttpServlet {
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
 
-        try (PrintWriter out = response.getWriter()) {
+        // Not try-with-resources: that would commit the response before the catch runs.
+        PrintWriter out = response.getWriter();
+        try {
 
             String username = request.getParameter("username");
             if (username == null || username.isBlank()) {
@@ -152,16 +158,24 @@ public class ForgotPasswordController extends HttpServlet {
                 }
             }
 
-            // ── 8. Apply the update ─────────────────────────────────────────
-            UserDAO.updateUserPassword(username, newPassword);
+            // ── 8. Use up the code and apply the update atomically ──────────
+            // Also records the history entry and lifts any login lockout.
+            String replacementCode = UUID.randomUUID().toString();
+            if (!UserDAO.resetPasswordWithRecoveryCode(
+                    username, recoveryCode.trim(), newPassword, replacementCode)) {
+                // Another request used or replaced the code since step 3.
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                out.print(gson.toJson(ApiResponse.fail(
+                        "Invalid recovery code.",
+                        "INVALID_RECOVERY_CODE")));
+                return;
+            }
 
-            // ── 9. Record in history (FIX — previously missing) ────────────
-            String historyHash = HashingUtils.generateHashedPassword(newPassword);
-            PasswordHistoryDAO.addToHistory(username, historyHash);
-
-            // ── 10. Success response (FIX — previously never sent at all) ──
+            // ── 9. Success response (FIX — previously never sent at all) ──
             LinkedHashMap<String, String> data = new LinkedHashMap<>();
             data.put("message", "Password changed successfully.");
+            data.put("recoveryCode", replacementCode); // shown once, only the hash is stored
+            response.setHeader("Cache-Control", "no-store");
 
             response.setStatus(HttpServletResponse.SC_OK);
             // A session opened with the old password must not keep access to the vault.
@@ -171,11 +185,9 @@ public class ForgotPasswordController extends HttpServlet {
         } catch (Exception e) {
             e.printStackTrace();
             response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            try (PrintWriter out = response.getWriter()) {
-                out.print(gson.toJson(ApiResponse.fail(
-                        "Failed to reset the password. Please try again.",
-                        "INTERNAL_ERROR")));
-            }
+            out.print(gson.toJson(ApiResponse.fail(
+                    "Failed to reset the password. Please try again.",
+                    "INTERNAL_ERROR")));
         }
     }
 
