@@ -3,8 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { logoutUser }  from '../../api/apiClient'
 import { fetchToolStatus, fetchBackendCatalog } from '../../api/apiClient'
 import { useAuth }     from '../../auth/useAuth'
-import ThemePicker     from '../../components/ThemePicker/ThemePicker'
-import UserMenu        from '../../components/UserMenu/UserMenu'
+import HeaderControls  from '../../components/HeaderControls/HeaderControls'
 import RecentActivity  from '../../components/RecentActivity/RecentActivity'
 import SearchResults   from '../../components/SearchResults/SearchResults'
 import ToolRecommendations from '../../components/ToolRecommendations/ToolRecommendations'
@@ -576,21 +575,23 @@ export default function DashboardPage() {
     <div className={styles.page}>
 
       <header className={styles.header}>
-        <div className={styles.brand}>
-          <span className={styles.brandMark} aria-hidden="true">#</span>
-          <span className={styles.brandName}>UsefulTools</span>
+        <div>
+          <div className={styles.brand}>
+            <span className={styles.brandMark} aria-hidden="true">#</span>
+            <span className={styles.brandName}>UsefulTools</span>
+          </div>
         </div>
         <div className={styles.userArea}>
-          <ThemePicker />
-          {isAdmin && (
-            <button
-              className={styles.adminPanelBtn}
-              onClick={() => navigate('/admin')}
-            >
-              ⚙ Admin
-            </button>
-          )}
-          <UserMenu username={username} isGuest={isGuest} variant="dark" onLogout={handleLogout} />
+          <HeaderControls username={username} isGuest={isGuest} variant="dark" onLogout={handleLogout}>
+            {isAdmin && (
+              <button
+                className={styles.adminPanelBtn}
+                onClick={() => navigate('/admin')}
+              >
+                ⚙ Admin
+              </button>
+            )}
+          </HeaderControls>
         </div>
       </header>
 
