@@ -78,22 +78,63 @@ class DatabaseInitializerTest {
     }
 
     @Test
-    void productionStartupKeepsFeatureDefaultsDisabledAndDoesNotInstallEmoteData() throws Exception {
+    void productionStartupEnablesBothToolsOnDatabaseThatHoldsThemDisabled() throws Exception {
         var file = directory.resolve("production.db");
         try (var connection = DriverManager.getConnection("jdbc:sqlite:" + file)) {
+            common.dao.ToolToggleDAO.ensureSchema(connection);
+            setToggle(connection, "/calculator", 0);
+            assertEquals(0, toggle(connection, "/emote-utils"));
+            assertEquals(0, toggle(connection, "/backend-support"));
+
             DatabaseInitializer.initializeDatabase(connection, "production");
-            try (var statement = connection.createStatement();
-                 var rows = statement.executeQuery("SELECT tool_path, enabled FROM tool_toggles WHERE tool_path IN ('/emote-utils','/backend-support')")) {
-                var toggles = new java.util.HashMap<String, Integer>();
-                while (rows.next()) toggles.put(rows.getString(1), rows.getInt(2));
-                assertEquals(0, toggles.get("/emote-utils"));
-                assertEquals(0, toggles.get("/backend-support"));
+
+            assertEquals(1, toggle(connection, "/emote-utils"));
+            assertEquals(1, toggle(connection, "/backend-support"));
+            assertEquals(0, toggle(connection, "/calculator"));
+            assertTrue(emotes.CatalogImport.isInstalledAndActive(connection));
+        }
+        var result = (Map<?, ?>) new emotes.EmoteService(() -> DriverManager.getConnection("jdbc:sqlite:" + file))
+                .read("Guest User", "guest", "type=all", true);
+        assertFalse(((List<?>) result.get("categories")).isEmpty());
+    }
+
+    @Test
+    void productionRestartKeepsToolsThatAnAdminTurnedOff() throws Exception {
+        try (var connection = DriverManager.getConnection("jdbc:sqlite:" + directory.resolve("admin.db"))) {
+            DatabaseInitializer.initializeDatabase(connection, "production");
+            setToggle(connection, "/emote-utils", 0);
+            setToggle(connection, "/backend-support", 0);
+            DatabaseInitializer.initializeDatabase(connection, "production");
+            assertEquals(0, toggle(connection, "/emote-utils"));
+            assertEquals(0, toggle(connection, "/backend-support"));
+        }
+    }
+
+    @Test
+    void emoteFailureLeavesProductionRunningWithBackendSupportEnabledAndRecovers() throws Exception {
+        try (var connection = DriverManager.getConnection("jdbc:sqlite:" + directory.resolve("blocked.db"))) {
+            try (var statement = connection.createStatement()) {
+                statement.execute("CREATE TABLE emote_catalog_version(value TEXT)");
             }
-            try (var statement = connection.createStatement();
-                 var rows = statement.executeQuery("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='emote_catalog_active'")) {
-                assertTrue(rows.next());
-                assertEquals(0, rows.getInt(1));
+            DatabaseInitializer.initializeDatabase(connection, "production");
+            assertTrue(connection.getAutoCommit());
+            assertEquals(0, toggle(connection, "/emote-utils"));
+            assertEquals(1, toggle(connection, "/backend-support"));
+
+            try (var statement = connection.createStatement()) {
+                statement.execute("DROP TABLE emote_catalog_version");
             }
+            DatabaseInitializer.initializeDatabase(connection, "production");
+            assertEquals(1, toggle(connection, "/emote-utils"));
+        }
+    }
+
+    @Test
+    void unspecifiedProfileLeavesBothToolsDisabledAndInstallsNoEmoteData() throws Exception {
+        try (var connection = DriverManager.getConnection("jdbc:sqlite:" + directory.resolve("unspecified.db"))) {
+            DatabaseInitializer.initializeDatabase(connection, null);
+            assertEquals(0, toggle(connection, "/emote-utils"));
+            assertEquals(0, toggle(connection, "/backend-support"));
             assertFalse(emotes.CatalogImport.isInstalledAndActive(connection));
         }
     }
@@ -106,7 +147,7 @@ class DatabaseInitializerTest {
             DatabaseInitializer.initializeDatabase(connection, "production");
             assertTrue(emotes.AccountKey.compatible(connection));
             assertEquals("Case=one,case=two", accountRows(connection));
-            assertFalse(emotes.CatalogImport.isInstalledAndActive(connection));
+            assertTrue(emotes.CatalogImport.isInstalledAndActive(connection));
         }
     }
 
@@ -117,6 +158,24 @@ class DatabaseInitializerTest {
             assertFalse(emotes.AccountKey.compatible(connection));
             assertEquals("same=one,same=two", accountRows(connection));
             assertTrue(connection.getAutoCommit());
+        }
+    }
+
+    private static int toggle(java.sql.Connection connection, String path) throws Exception {
+        try (var statement = connection.prepareStatement("SELECT enabled FROM tool_toggles WHERE tool_path=?")) {
+            statement.setString(1, path);
+            try (var rows = statement.executeQuery()) {
+                assertTrue(rows.next());
+                return rows.getInt(1);
+            }
+        }
+    }
+
+    private static void setToggle(java.sql.Connection connection, String path, int enabled) throws Exception {
+        try (var statement = connection.prepareStatement("UPDATE tool_toggles SET enabled=? WHERE tool_path=?")) {
+            statement.setInt(1, enabled);
+            statement.setString(2, path);
+            assertEquals(1, statement.executeUpdate());
         }
     }
 
