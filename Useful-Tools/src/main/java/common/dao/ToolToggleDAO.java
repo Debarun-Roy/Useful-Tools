@@ -23,7 +23,8 @@ import common.DatabaseUtils;
  *   )
  *
  * ── Default state ─────────────────────────────────────────────────────────
- * Backend Support is inserted disabled; existing tools default enabled. If a new
+ * Backend Support and EmoteUtils are inserted disabled; staging and production
+ * startup turn them on. Existing tools default enabled. If a new
  * tool is added to KNOWN_TOOLS later, it is also inserted on next startup
  * via ensureSchema().
  *
@@ -106,6 +107,34 @@ public class ToolToggleDAO {
             pst.setString(3, "/backend-support");
             pst.executeUpdate();
         }
+    }
+
+    /**
+     * Turns a tool on the first time this release starts, for databases that
+     * already hold it as disabled. The choice is recorded, so a later admin
+     * change survives every restart.
+     */
+    public static void enableOnce(Connection conn, String toolPath) throws SQLException {
+        emotes.EmoteDb.transaction(conn, true, () -> {
+            try (Statement st = conn.createStatement()) {
+                st.executeUpdate("CREATE TABLE IF NOT EXISTS tool_release_enablement ("
+                        + "tool_path TEXT PRIMARY KEY, enabled_at TEXT NOT NULL)");
+            }
+            String now = Instant.now().toString();
+            try (PreparedStatement mark = conn.prepareStatement(
+                    "INSERT OR IGNORE INTO tool_release_enablement (tool_path, enabled_at) VALUES (?, ?)")) {
+                mark.setString(1, toolPath);
+                mark.setString(2, now);
+                if (mark.executeUpdate() == 0) return null;
+            }
+            try (PreparedStatement enable = conn.prepareStatement(
+                    "UPDATE tool_toggles SET enabled = 1, updated_at = ? WHERE tool_path = ?")) {
+                enable.setString(1, now);
+                enable.setString(2, toolPath);
+                if (enable.executeUpdate() != 1) throw new SQLException("Unknown tool " + toolPath);
+            }
+            return null;
+        });
     }
 
     // ── Reads ───────────────────────────────────────────────────────────────
