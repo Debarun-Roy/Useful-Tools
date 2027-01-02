@@ -4,7 +4,6 @@ import { useAuth } from '../../auth/useAuth'
 import { fetchEmoteCategories, fetchEmoteCatalog, logoutUser, logActivity } from '../../api/apiClient'
 import useEmoteAccess from '../../hooks/useEmoteAccess'
 import AppHeader from '../../components/AppHeader/AppHeader'
-import ThemePicker from '../../components/ThemePicker/ThemePicker'
 import { TYPES, parseQuery, queryString, catalogParams } from './query'
 import styles from './EmoteUtilsPage.module.css'
 import { EmoteWorkbench } from './PrivateLibrary'
@@ -17,7 +16,7 @@ export default function EmoteUtilsPage() {
   function back() { if (!hasDraft() || window.confirm('Discard this unsaved expression and leave?')) { clearDraft(); navigate('/dashboard') } }
   async function signOut() { logout(); try { await logoutUser() } catch { /* local identity is already cleared */ } }
   return <div className={styles.page}>
-    <AppHeader username={username} onLogout={signOut} onBack={back} glyph=":)" actions={<ThemePicker />} />
+    <AppHeader username={username} onLogout={signOut} onBack={back} glyph=":)" />
     <main className={styles.main}>
       <div className={styles.title}><div><p>Expressions, ready to copy</p><h1>EmoteUtils</h1></div></div>
       <p>Browse emoji, text faces, kaomoji and symbols. Appearance depends on your platform; names and code points remain available.</p>

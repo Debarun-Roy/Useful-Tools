@@ -1,5 +1,5 @@
 import BrandMark from '../BrandMark/BrandMark'
-import UserMenu from '../UserMenu/UserMenu'
+import HeaderControls from '../HeaderControls/HeaderControls'
 import styles from './AppHeader.module.css'
 
 /**
@@ -13,8 +13,6 @@ import styles from './AppHeader.module.css'
  *   component the same avatar + dropdown identity affordance as the
  *   Dashboard. No consumer needs to change — `username` and `onLogout`
  *   are still the only identity-related props.
- *
- * `actions` renders extra controls (for example ThemePicker) beside the user menu.
  */
 export default function AppHeader({
   username,
@@ -22,7 +20,6 @@ export default function AppHeader({
   onBack,
   backLabel = 'Dashboard',
   glyph = '#',
-  actions = null,
 }) {
   const isGuest = username === 'Guest User'
 
@@ -38,9 +35,8 @@ export default function AppHeader({
       </div>
 
       <div className={styles.right}>
-        {actions}
         {username && (
-          <UserMenu username={username} isGuest={isGuest} variant="light" onLogout={onLogout} />
+          <HeaderControls onSurface username={username} isGuest={isGuest} onLogout={onLogout} />
         )}
       </div>
     </header>

@@ -1,0 +1,28 @@
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+/* ThemePicker defaults suit dark headers. */
+.onSurface {
+  --theme-picker-label: var(--clr-text-muted);
+  --theme-picker-text: var(--clr-text);
+  --theme-picker-border: var(--clr-border);
+  --theme-picker-bg: transparent;
+}
+
+/* Brand, navigation, theme and account do not fit one row on narrow screens. */
+@media (max-width: 720px) {
+  header:has(> .controls),
+  header:has(> * > .controls) {
+    height: auto;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    padding-block: var(--space-sm);
+  }
+
+  .controls {
+    gap: var(--space-sm);
+  }
+}

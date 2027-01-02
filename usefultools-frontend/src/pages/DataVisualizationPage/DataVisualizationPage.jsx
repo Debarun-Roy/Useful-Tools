@@ -26,7 +26,7 @@ import { useNavigate } from 'react-router-dom'
 import * as XLSX from 'xlsx'
 import { useAuth } from '../../auth/useAuth'
 import { logoutUser } from '../../api/apiClient'
-import UserMenu from '../../components/UserMenu/UserMenu'
+import HeaderControls from '../../components/HeaderControls/HeaderControls'
 import { logActivity } from '../../utils/logActivity'
 import { trackTool } from '../../utils/logMetric'
 import styles from './DataVisualizationPage.module.css'
@@ -672,7 +672,7 @@ export default function DataVisualizationPage() {
             Dashboard
           </button>
         </div>
-        <UserMenu username={username} isGuest={isGuest} variant="light" onLogout={handleLogout} />
+        <HeaderControls username={username} isGuest={isGuest} onLogout={handleLogout} />
       </header>
 
       {/* ── Hero ────────────────────────────────────────────────────────── */}

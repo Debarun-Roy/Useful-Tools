@@ -40,7 +40,6 @@
 @media (max-width: 760px) { .main { padding: 16px; } .controls, .layout { grid-template-columns: minmax(0, 1fr); } .sidebar { display: none; } .results .mobile { display: flex; } .grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .page *, .dialog * { animation: none !important; transition: none !important; } }
 
-@media (max-width: 480px) { .page > header { flex-wrap: wrap; padding-block: 8px; gap: 8px; } }
 .feedback:empty { padding: 0; }
 .creator input, .creator select { width: 100%; min-height: 44px; font: inherit; color: var(--clr-text); background: var(--clr-surface); border: 1px solid var(--clr-text-muted); border-radius: 8px; padding: 8px; }
 .creator form { display: grid; gap: 8px; min-width: 0; }
