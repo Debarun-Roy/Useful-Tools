@@ -4,7 +4,6 @@ import { useAuth } from '../../auth/useAuth'
 import { fetchEmoteCategories, fetchEmoteCatalog, logoutUser, logActivity } from '../../api/apiClient'
 import useEmoteAccess from '../../hooks/useEmoteAccess'
 import AppHeader from '../../components/AppHeader/AppHeader'
-import ThemePicker from '../../components/ThemePicker/ThemePicker'
 import { TYPES, parseQuery, queryString, catalogParams } from './query'
 import styles from './EmoteUtilsPage.module.css'
 import { EmoteWorkbench } from './PrivateLibrary'
@@ -19,7 +18,7 @@ export default function EmoteUtilsPage() {
   return <div className={styles.page}>
     <AppHeader username={username} onLogout={signOut} onBack={back} glyph=":)" />
     <main className={styles.main}>
-      <div className={styles.title}><div><p>Expressions, ready to copy</p><h1>EmoteUtils</h1></div><ThemePicker /></div>
+      <div className={styles.title}><div><p>Expressions, ready to copy</p><h1>EmoteUtils</h1></div></div>
       <p>Browse emoji, text faces, kaomoji and symbols. Appearance depends on your platform; names and code points remain available.</p>
       {access.status === 'enabled' ? <EmoteWorkbench key={access.identity} identity={access.identity} isGuest={isGuest} onSignIn={() => { logout(); navigate('/login') }}>{start => <Catalog isGuest={isGuest} onStart={start} />}</EmoteWorkbench> : <section className={styles.state} aria-live="polite">
         <h2>{access.status === 'checking' ? 'Checking availability…' : access.status === 'disabled' ? 'EmoteUtils is disabled' : access.status === 'offline' ? 'You’re offline' : access.status === 'expired' ? 'Please sign in again' : 'EmoteUtils is unavailable'}</h2>

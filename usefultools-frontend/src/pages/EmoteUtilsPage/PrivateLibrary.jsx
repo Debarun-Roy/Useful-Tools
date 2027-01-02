@@ -19,11 +19,13 @@ export function EmoteWorkbench({ identity, isGuest, children, onSignIn }) {
   return <>
     <nav className={styles.actions} aria-label="Expression views" ref={heading} tabIndex={-1}>
       <button aria-pressed={view === 'catalog'} onClick={() => setView('catalog')}>Catalog</button>
-      <button aria-pressed={view === 'mine'} onClick={() => setView('mine')}>My creations</button>
+      {isGuest
+        ? <span title="Please login to access this resource."><button disabled>My creations <span aria-hidden="true">🔒</span></button></span>
+        : <button aria-pressed={view === 'mine'} onClick={() => setView('mine')}>My creations</button>}
       <button onClick={e => setEditor({ entry: { ...blank }, origin: e.currentTarget })}>Create expression</button>
       {resume && !editor && <button onClick={e => setEditor({ entry: resume, origin: e.currentTarget })}>Resume unsaved expression</button>}
     </nav>
-    {view === 'catalog' ? children((entry, origin) => setEditor({ entry: { ...blank, name: entry.name, value: entry.value, kind: entry.kind }, origin })) : isGuest ? <section className={styles.state}><h2>Guest creations are temporary</h2><p>Compose, preview and copy in memory. Sign in to save a private library.</p><button onClick={onSignIn}>Sign in to save</button></section> : <PrivateLibrary key={refresh} onEdit={(entry, origin) => setEditor({ entry, origin })} />}
+    {view === 'catalog' ? children((entry, origin) => setEditor({ entry: { ...blank, name: entry.name, value: entry.value, kind: entry.kind }, origin })) : <PrivateLibrary key={refresh} onEdit={(entry, origin) => setEditor({ entry, origin })} />}
     {editor && <Composer entry={editor.entry} identity={identity} isGuest={isGuest} onSignIn={onSignIn} onClose={close} onSaved={() => { clearDraft(); close(); setView('mine'); setRefresh(n => n + 1) }} />}
   </>
 }
@@ -106,7 +108,7 @@ function Composer({ entry, identity, isGuest, onClose, onSaved, onSignIn }) {
       <p role="status">{message}</p>
       {uncertain && <button type="button" disabled={busy} onClick={reload}>Reload for review</button>}
       {review && <section aria-label="Current saved expression"><h3>Review current version</h3><pre className={styles.exactPreview}>{review.missing ? 'No saved match' : review.value}</pre><button type="button" onClick={() => { if (!review.missing) setDraft(review); else setDraft(d => ({ ...d, id: undefined, revision: undefined })); setReview(null); setUncertain(false); setMessage('Reviewed. Save only when you are ready.') }}>{review.missing ? 'Keep draft as a new expression' : 'Use saved version (replace draft)'}</button></section>}
-      <div className={styles.actions}><button type="button" disabled={!!errors.value} onClick={copy}>Copy preview</button>{isGuest ? <button type="button" onClick={onSignIn}>Sign in to save</button> : <button type="submit" disabled={busy || uncertain || !!Object.keys(errors).length}>Save expression</button>}<button type="button" disabled={busy} onClick={close}>Cancel creation</button></div>
+      <div className={styles.actions}><button type="button" disabled={!!errors.value} onClick={copy}>Copy preview</button>{isGuest ? <button type="button" onClick={onSignIn}><span aria-hidden="true">🔒 </span>Sign in to save</button> : <button type="submit" disabled={busy || uncertain || !!Object.keys(errors).length}>Save expression</button>}<button type="button" disabled={busy} onClick={close}>Cancel creation</button></div>
       {isGuest && <p>Guest previews live only in memory. Signing in does not automatically save or transfer this draft.</p>}
     </form>
   </Modal>

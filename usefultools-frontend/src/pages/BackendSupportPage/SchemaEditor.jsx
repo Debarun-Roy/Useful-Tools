@@ -26,7 +26,7 @@ function editable(value) {
         ['columns', 'targetColumns'].every(k => Array.isArray(f[k]) && f[k].every(id => typeof id === 'string')) &&
         ['onDelete', 'onUpdate'].every(k => typeof f[k] === 'string')))
 }
-export default function SchemaEditor({ capability, active = true }) {
+export default function SchemaEditor({ isGuest = false, capability, active = true }) {
   const [draft, setDraft] = useState(() => clone(sample))
   const [source, setSource] = useState('draft')
   const [sampleTarget, setSampleTarget] = useState('sqlite')
@@ -96,7 +96,7 @@ export default function SchemaEditor({ capability, active = true }) {
   return <section aria-label="Schema generator" hidden={!active}>
     <h2>Schema generator</h2>
     <p>Contract {capability?.schemaVersion} · template {capability?.templateVersion}. Initial schema creation only.</p>
-    {!capability?.canGenerate && <p>Generation requires a registered account and enabled access. Admin preview is available only when explicitly disabled.</p>}
+    {!capability?.canGenerate && <p>{isGuest ? '🔒 Please log in to generate and download files.' : 'Generation requires a registered account and enabled access. Admin preview is available only when explicitly disabled.'}</p>}
     <div className={styles.controls}>
       <label>Schema source<select value={source} disabled={unsaved} onChange={e => { invalidate(); setSource(e.target.value); setTableIndex(0) }}><option value="draft">Personal draft</option><option value="sample">Read-only customers/orders sample</option></select></label>
       <label>Schema dialect<select value={request.target} disabled={unsaved} onChange={e => readonly ? (invalidate(), setSampleTarget(e.target.value)) : edit(n => { n.target = e.target.value })}>{capability?.targets.map(t => <option key={t} value={t}>{t}</option>)}</select></label>
@@ -148,9 +148,9 @@ export default function SchemaEditor({ capability, active = true }) {
     </>}
     <p>Your schema is sent to UsefulTools for validation and rendering. It is not saved in browser storage or retained as a project. Do not include credentials or personal data. The server does not execute generated SQL.</p>
     <div className={styles.actions}>
-      <button className={styles.primaryAction} type="button" disabled={busy || !capability?.canGenerate} onClick={generate}>{busy ? 'Working…' : 'Validate and generate schema'}</button>
+      <button className={styles.primaryAction} type="button" disabled={busy || !capability?.canGenerate} onClick={generate}>{busy ? 'Working…' : 'Validate and generate schema'}{isGuest && <span aria-hidden="true"> 🔒</span>}</button>
       {busy && <button type="button" onClick={() => invalidate('Request cancelled. Input preserved.')}>Cancel generation request</button>}
-      <button type="button" disabled={busy || !result || !capability?.canExport} onClick={downloadBundle}>Download bundle</button>
+      <button type="button" disabled={busy || !result || !capability?.canExport} onClick={downloadBundle}>Download bundle{isGuest && <span aria-hidden="true"> 🔒</span>}</button>
     </div>
     <p role="status" aria-live="polite" aria-atomic="true">{status}</p>
     {findings.length > 0 && <section aria-label="Generation findings"><h3>Generation findings</h3><ol>{findings.map((f, i) => <li key={i}><strong>{f.blocking ? 'Blocking' : 'Advisory'}: {f.ruleId}</strong> <code>{f.path}</code><p>{f.message} {f.suggestion}</p></li>)}</ol></section>}

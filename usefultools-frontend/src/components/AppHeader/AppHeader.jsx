@@ -1,5 +1,5 @@
 import BrandMark from '../BrandMark/BrandMark'
-import UserMenu from '../UserMenu/UserMenu'
+import HeaderControls from '../HeaderControls/HeaderControls'
 import styles from './AppHeader.module.css'
 
 /**
@@ -36,7 +36,7 @@ export default function AppHeader({
 
       <div className={styles.right}>
         {username && (
-          <UserMenu username={username} isGuest={isGuest} variant="light" onLogout={onLogout} />
+          <HeaderControls onSurface username={username} isGuest={isGuest} onLogout={onLogout} />
         )}
       </div>
     </header>

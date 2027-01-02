@@ -12,7 +12,7 @@ import {
   getSchemaTemplate,
 } from '../../api/apiClient'
 import { logActivity } from '../../utils/logActivity'
-import UserMenu from '../../components/UserMenu/UserMenu'
+import HeaderControls from '../../components/HeaderControls/HeaderControls'
 import * as yaml from 'js-yaml'
 import styles from './ResponseFormatterPage.module.css'
 
@@ -610,7 +610,7 @@ export default function ResponseFormatterPage() {
           </button>
         </div>
         <div className={styles.headerRight}>
-          <UserMenu username={username} isGuest={isGuest} variant="light" onLogout={handleLogout} />
+          <HeaderControls onSurface username={username} isGuest={isGuest} onLogout={handleLogout} />
         </div>
       </header>
 

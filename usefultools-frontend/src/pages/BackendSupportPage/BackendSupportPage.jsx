@@ -13,7 +13,7 @@ import RestEditor from './RestEditor'
 import styles from './BackendSupportPage.module.css'
 
 export default function BackendSupportPage() {
-  const { username, logout } = useAuth()
+  const { username, logout, isGuest } = useAuth()
   const navigate = useNavigate()
   const [catalog, setCatalog] = useState(null)
   const [catalogError, setCatalogError] = useState('')
@@ -114,10 +114,10 @@ export default function BackendSupportPage() {
             </select></label>
 
           </div>
-          <SchemaEditor capability={catalog.generation} active={moduleId === 'schema'} />
-          {['migration', 'view', 'evaluator'].map(module => <B3Editor key={module} module={module} capability={catalog.generationModules?.find(c => c.module === module)} active={moduleId === module} />)}
-          <EtlEditor capability={catalog.generationModules?.find(c => c.module === 'etl')} active={moduleId === 'etl'} />
-          <RestEditor onNavigationChange={() => { navigationRevision.current++ }} navigationRevision={navigationRevision} capability={catalog.generationModules?.find(c => c.module === 'rest')} active={moduleId === 'rest'} />
+          <SchemaEditor isGuest={isGuest} capability={catalog.generation} active={moduleId === 'schema'} />
+          {['migration', 'view', 'evaluator'].map(module => <B3Editor isGuest={isGuest} key={module} module={module} capability={catalog.generationModules?.find(c => c.module === module)} active={moduleId === module} />)}
+          <EtlEditor isGuest={isGuest} capability={catalog.generationModules?.find(c => c.module === 'etl')} active={moduleId === 'etl'} />
+          <RestEditor isGuest={isGuest} onNavigationChange={() => { navigationRevision.current++ }} navigationRevision={navigationRevision} capability={catalog.generationModules?.find(c => c.module === 'rest')} active={moduleId === 'rest'} />
           <div className={styles.legacy}>
           <h2>Historical draft validation (0.1.0)</h2>
           <p>Validate older specifications separately from the generators above. This workflow does not generate files.</p>
@@ -127,7 +127,7 @@ export default function BackendSupportPage() {
             </select></label>
 
           <p>Applicable targets: {selected?.targets.map(t => `${t.language} / ${t.framework} / ${t.dialect}`).join(' · ')}</p>
-          <PageTabs ariaLabel="Specification input" activeTab={mode} onChange={changeMode} tabs={[{ id: 'sample', label: 'Sample preview' }, ...(access.canCustom ? [{ id: 'custom', label: 'Custom JSON' }] : [])]} />
+          <PageTabs ariaLabel="Specification input" activeTab={mode} onChange={changeMode} tabs={[{ id: 'sample', label: 'Sample preview' }, ...(access.canCustom || isGuest ? [{ id: 'custom', label: 'Custom JSON', disabled: !access.canCustom }] : [])]} />
           {mode === 'sample' ? <>
             <p>Load and validate the selected server-owned sample. Its specification is read-only.</p>
             <label htmlFor="b1-sample">Sample specification</label><textarea id="b1-sample" readOnly value={preview ? JSON.stringify(preview, null, 2) : ''} placeholder="The selected sample will appear here after validation." rows={14} />

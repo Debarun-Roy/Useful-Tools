@@ -11,7 +11,7 @@ import {
 import { useAuth } from '../../auth/useAuth'
 import { logActivity } from '../../utils/logActivity'
 import SeriesChart from './SeriesChart'
-import UserMenu from '../../components/UserMenu/UserMenu'
+import HeaderControls from '../../components/HeaderControls/HeaderControls'
 import styles from './NumberAnalyzerPage.module.css'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -511,7 +511,7 @@ export default function NumberAnalyserPage() {
           </button>
         </div>
         <div className={styles.headerRight}>
-          <UserMenu username={username} isGuest={isGuest} variant="light" onLogout={handleLogout} />
+          <HeaderControls onSurface username={username} isGuest={isGuest} onLogout={handleLogout} />
         </div>
       </header>
 

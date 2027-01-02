@@ -221,6 +221,12 @@ public class DatabaseInitializer implements ServletContextListener {
             stmt.execute();
             System.out.println("[DatabaseInitializer] ✓ tool_recommendations table initialized");
         }
+        // Daily counts let "Trending this week" cover only the last seven days.
+        try (var stmt = conn.createStatement()) {
+            stmt.execute("CREATE TABLE IF NOT EXISTS tool_usage_daily (" +
+                    "username TEXT NOT NULL, tool_path TEXT NOT NULL, day TEXT NOT NULL, " +
+                    "uses INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (username, tool_path, day))");
+        }
     }
 
     /**

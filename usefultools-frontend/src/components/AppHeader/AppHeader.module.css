@@ -22,16 +22,16 @@
 
 .backBtn,
 .logoutBtn {
-  padding: 8px 14px;
-  border-radius: 999px;
+  padding: 6px 14px;
+  border-radius: var(--radius-md);
   font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
-  transition: transform 120ms, border-color 120ms, background 120ms, color 120ms;
+  transition: border-color 120ms, background 120ms, color 120ms;
 }
 
 .backBtn {
-  background: var(--clr-bg);
+  background: transparent;
   border: 1px solid var(--clr-border);
   color: var(--clr-text-muted);
 }
@@ -42,13 +42,8 @@
   color: var(--clr-primary);
 }
 
-.backBtn:hover,
-.logoutBtn:hover {
-  transform: translateY(-1px);
-}
-
 .backBtn:hover {
-  border-color: rgba(23, 58, 114, 0.26);
+  border-color: var(--clr-primary);
   color: var(--clr-primary);
 }
 

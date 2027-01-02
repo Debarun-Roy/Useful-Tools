@@ -112,7 +112,7 @@ try {
   await check('guest immutable samples and selection invalidation', async () => {
     const guest = await open('browserguest')
     await expect(guest.getByText('Guest access: immutable built-in samples only.')).toBeVisible()
-    await expect(guest.getByRole('button', { name: 'Custom JSON' })).toHaveCount(0)
+    await expect(guest.getByRole('button', { name: 'Custom JSON' })).toBeDisabled()
     await load(guest)
     assert.equal(await guest.getByLabel('Sample specification', { exact: true }).getAttribute('readonly'), '')
     await guest.getByLabel('Tool family').selectOption('etl')

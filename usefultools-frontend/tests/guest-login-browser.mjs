@@ -235,7 +235,7 @@ try {
   assert.equal(enabledRequests.some(request => request.path === '/emotes/categories'), false, 'Enabled categories stay lazy until EmoteUtils is opened')
   const backendCard = enabledPage.locator('[role="button"]').filter({ hasText: 'Backend Support' }).first()
   await backendCard.waitFor()
-  assert.match(await backendCard.innerText(), /Enabled/, 'Backend Support dashboard access reflects backend catalog capability')
+  assert.doesNotMatch(await backendCard.innerText(), /enabled|disabled|unavailable/i, 'An enabled tool shows no status text')
 
   const firstCategories = enabledPage.waitForResponse(response => response.url().includes('/api/emotes/categories?'))
   await enabledPage.locator('[role="button"]').filter({ hasText: 'EmoteUtils' }).first().click()
