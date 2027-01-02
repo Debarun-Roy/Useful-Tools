@@ -77,7 +77,7 @@
 .userArea {
   display: flex;
   align-items: center;
-  gap: var(--space-lg);      /* was var(--space-md) — wider to de-crowd */
+  --header-controls-gap: var(--space-lg);  /* wider than the tool pages, to de-crowd */
   flex-wrap: wrap;
   justify-content: flex-end;
 }
@@ -196,7 +196,7 @@
     flex-wrap: wrap;
   }
   .userArea {
-    gap: var(--space-md);
+    --header-controls-gap: var(--space-md);
   }
 }
 

@@ -95,6 +95,7 @@ public class UserUtils {
         try (Connection conn = DatabaseUtils.getSQLite3Connection()) {
             if (conn == null) return false;
             deleteAtomically(conn, username, removeAccount);
+            usage.UsageSignals.changed(username);
             if (removeAccount) common.AccountSessions.invalidate(username);
             return true;
         } catch (SQLException | RuntimeException e) {

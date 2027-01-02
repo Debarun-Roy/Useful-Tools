@@ -100,6 +100,7 @@ public final class Server {
         var definition = new org.apache.tomcat.util.descriptor.web.FilterDef();
         definition.setFilterName(name);
         definition.setFilterClass(SpaFallbackFilter.class.getName());
+        definition.setAsyncSupported("true");
         context.addFilterDef(definition);
         var mapping = new org.apache.tomcat.util.descriptor.web.FilterMap();
         mapping.setFilterName(name);

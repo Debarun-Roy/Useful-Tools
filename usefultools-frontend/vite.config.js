@@ -57,6 +57,10 @@ export default defineConfig({
     },
   },
   build: {
+    // Vite's defaults, with Safari lowered from 16.4. Otherwise the build turns
+    // `max-width` media queries into `width<=`, which iPhones before iOS 16.4
+    // ignore, dropping every phone layout. 15.4 is the first with CSS :has().
+    target: ['chrome111', 'edge111', 'firefox114', 'safari15.4', 'ios15.4'],
     rollupOptions: {
       output: {
         manualChunks(id) {
