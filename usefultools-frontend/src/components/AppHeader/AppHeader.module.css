@@ -20,14 +20,6 @@
   gap: var(--space-md);
 }
 
-/* ThemePicker defaults suit the dark dashboard header; this one uses the page surface. */
-.right {
-  --theme-picker-label: var(--clr-text-muted);
-  --theme-picker-text: var(--clr-text);
-  --theme-picker-border: var(--clr-border);
-  --theme-picker-bg: transparent;
-}
-
 .backBtn,
 .logoutBtn {
   padding: 6px 14px;

@@ -4,7 +4,7 @@ import { useAuth } from '../../auth/useAuth'
 import { logoutUser } from '../../api/apiClient'
 import yaml from 'js-yaml'
 import Papa from 'papaparse'
-import UserMenu from '../../components/UserMenu/UserMenu'
+import HeaderControls from '../../components/HeaderControls/HeaderControls'
 import styles from './CodeUtilitiesPage.module.css'
 import { trackTool } from '../../utils/logMetric'
 import { logActivity } from '../../utils/logActivity'
@@ -428,7 +428,7 @@ export default function CodeUtilitiesPage() {
           </button>
         </div>
         <div className={styles.headerRight}>
-          <UserMenu username={username} isGuest={isGuest} variant="light" onLogout={handleLogout} />
+          <HeaderControls onSurface username={username} isGuest={isGuest} onLogout={handleLogout} />
         </div>
       </header>
 

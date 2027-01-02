@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { logoutUser } from '../../api/apiClient'
-import UserMenu from '../../components/UserMenu/UserMenu'
+import HeaderControls from '../../components/HeaderControls/HeaderControls'
 import { identifyHash, HASH_ALGORITHMS } from '../../utils/hashIdentifier'
 import { generateKeys, estimateEntropyBits, sanitisePrefix } from '../../utils/keyGenerator'
 import { logActivity } from '../../utils/logActivity'
@@ -727,7 +727,7 @@ export default function DevUtilsPage() {
           </button>
         </div>
         <div className={styles.headerRight}>
-          <UserMenu username={username} isGuest={isGuest} variant="light" onLogout={handleLogout} />
+          <HeaderControls onSurface username={username} isGuest={isGuest} onLogout={handleLogout} />
         </div>
       </header>
 

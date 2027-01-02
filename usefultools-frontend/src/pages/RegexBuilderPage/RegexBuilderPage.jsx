@@ -11,7 +11,7 @@ import {
   testRegexPattern,
   validateRegexPattern,
 } from '../../api/apiClient'
-import UserMenu from '../../components/UserMenu/UserMenu'
+import HeaderControls from '../../components/HeaderControls/HeaderControls'
 import { logActivity } from '../../utils/logActivity'
 import { trackTool } from '../../utils/logMetric'
 import styles from './RegexBuilderPage.module.css'
@@ -419,7 +419,7 @@ export default function RegexBuilderPage() {
             Regex Tester
           </button>
         </div>
-        <UserMenu username={username} isGuest={isGuest} variant="light" onLogout={handleLogout} />
+        <HeaderControls username={username} isGuest={isGuest} onLogout={handleLogout} />
       </header>
 
       <section className={styles.hero}>

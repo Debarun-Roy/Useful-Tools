@@ -19,7 +19,7 @@ import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { logoutUser } from '../../api/apiClient'
-import UserMenu from '../../components/UserMenu/UserMenu'
+import HeaderControls from '../../components/HeaderControls/HeaderControls'
 import { logActivity } from '../../utils/logActivity'
 import { trackTool } from '../../utils/logMetric'
 import styles from './BulkConverterPage.module.css'
@@ -685,7 +685,7 @@ export default function BulkConverterPage() {
           </div>
           <button className={styles.backBtn} onClick={() => navigate('/dashboard')}>Dashboard</button>
         </div>
-        <UserMenu username={username} isGuest={isGuest} variant="light" onLogout={handleLogout} />
+        <HeaderControls username={username} isGuest={isGuest} onLogout={handleLogout} />
       </header>
 
       <section className={styles.hero}>

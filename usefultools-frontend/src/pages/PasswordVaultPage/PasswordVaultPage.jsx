@@ -13,7 +13,7 @@ import {
 } from '../../api/apiClient'
 import styles from './PasswordVaultPage.module.css'
 import LockedTabContent from '../../components/LockedTabContent/LockedTabContent'
-import UserMenu from '../../components/UserMenu/UserMenu'
+import HeaderControls from '../../components/HeaderControls/HeaderControls'
 import {
   analysePassword,
   calculateEntropy,
@@ -1155,7 +1155,7 @@ export default function PasswordVaultPage() {
           </button>
         </div>
         <div className={styles.headerRight}>
-          <UserMenu username={username} isGuest={isGuest} variant="light" onLogout={handleLogout} />
+          <HeaderControls onSurface username={username} isGuest={isGuest} onLogout={handleLogout} />
         </div>
       </header>
 
