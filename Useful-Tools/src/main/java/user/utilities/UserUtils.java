@@ -62,6 +62,7 @@ public class UserUtils {
         "tool_metrics",
         "regex_patterns",
         "tool_recommendations",
+        "tool_usage_daily",
     };
 
     private UserUtils() { }

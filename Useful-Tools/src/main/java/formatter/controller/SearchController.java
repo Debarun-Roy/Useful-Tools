@@ -83,7 +83,6 @@ public class SearchController extends HttpServlet {
 
     private static class RecordUsageRequest {
         String toolPath;
-        String toolName;
     }
 
     @Override
@@ -213,8 +212,8 @@ public class SearchController extends HttpServlet {
      */
     private void handleRecommendations(HttpServletRequest request, PrintWriter out,
                                       HttpServletResponse response) throws Exception {
-        // In a real implementation, this would check the user's session
-        String username = request.getParameter("username");
+        // Always the signed-in user: usage history is private to its account.
+        String username = (String) request.getAttribute("username");
         int limit = 5;
 
         try {
@@ -230,8 +229,11 @@ public class SearchController extends HttpServlet {
 
         if (username != null && !username.isBlank()) {
             // Get user's recent tools from database
-            var recentTools = formatterDAO.getToolRecommendations(username, limit);
-            recommendations = recentTools;
+            recommendations = formatterDAO.getToolRecommendations(username, limit);
+            for (Map<String, Object> row : recommendations) {
+                ALL_TOOLS.stream().filter(t -> t.path.equals(row.get("toolPath"))).findFirst()
+                        .ifPresent(t -> { row.put("icon", t.icon); row.put("description", t.description); });
+            }
         }
 
         LinkedHashMap<String, Object> data = new LinkedHashMap<>();
@@ -249,11 +251,6 @@ public class SearchController extends HttpServlet {
     private void handleRecordUsage(HttpServletRequest request, PrintWriter out,
                                   HttpServletResponse response) throws Exception {
         String username = (String) request.getAttribute("username");
-        if (username == null) {
-            // Try to get from query parameter (for testing)
-            username = request.getParameter("username");
-        }
-
         if (username == null || username.isBlank()) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             out.print(gson.toJson(ApiResponse.fail(
@@ -272,13 +269,20 @@ public class SearchController extends HttpServlet {
             return;
         }
 
-        // Record the usage
-        String toolName = body.toolName != null ? body.toolName : body.toolPath;
-        formatterDAO.recordToolUsage(username, body.toolPath, toolName);
+        // Trending is shown to everyone, so only known tools and their own names are stored.
+        ToolInfo tool = ALL_TOOLS.stream().filter(t -> t.path.equals(body.toolPath)).findFirst().orElse(null);
+        if (tool == null) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            out.print(gson.toJson(ApiResponse.fail("Unknown tool.", "UNKNOWN_TOOL")));
+            return;
+        }
+        if (common.dao.ToolToggleDAO.isEnabled(tool.path)) {
+            formatterDAO.recordToolUsage(username, tool.path, tool.name);
+        }
 
         LinkedHashMap<String, Object> data = new LinkedHashMap<>();
         data.put("message", "Usage recorded");
-        data.put("toolPath", body.toolPath);
+        data.put("toolPath", tool.path);
 
         response.setStatus(HttpServletResponse.SC_OK);
         out.print(gson.toJson(ApiResponse.ok(data)));
@@ -313,7 +317,7 @@ public class SearchController extends HttpServlet {
             Map<String, Object> entry = new LinkedHashMap<>(row);
             entry.put("icon",        info != null ? info.icon        : "🔧");
             entry.put("description", info != null ? info.description : "");
-            entry.put("name",        info != null ? info.name        : row.get("toolName"));
+            entry.put("name",        info != null ? info.name        : path);
             enriched.add(entry);
         }
 

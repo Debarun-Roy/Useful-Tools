@@ -55,7 +55,7 @@ import styles          from './DashboardPage.module.css'
 
 const FEATURES = [
   { label: 'EmoteUtils', path: '/emote-utils', sprint: 'E2', ready: true, icon: ':)', desc: 'Browse and copy emoji, text faces, kaomoji and symbols.' },
-  { label: 'Backend Support', path: '/backend-support', sprint: 'B1', ready: true, icon: '⌘', desc: 'Preview and validate six backend specification families. Generation arrives later.' },
+  { label: 'Backend Support', path: '/backend-support', sprint: 'B1', ready: true, icon: '⌘', desc: 'Preview and validate backend specifications, and generate schemas, migrations, views, ETL jobs and auth starters.' },
   {
     label:  'Calculator',
     path:   '/calculator',
@@ -321,14 +321,18 @@ export default function DashboardPage() {
   const [dragFromIndex, setDragFromIndex] = useState(null)
   const [dragOverIndex, setDragOverIndex] = useState(null)
   const [backendAccess, setBackendAccess] = useState(null)
+  const [backendChecked, setBackendChecked] = useState(false)
   const [toolStatuses, setToolStatuses] = useState({})  // { "/calculator": true, ... }
   const [toolStatusLoaded, setToolStatusLoaded] = useState(false)
   const emoteStatus = !toolStatusLoaded ? 'checking'
     : toolStatuses['/emote-utils'] === true ? 'enabled'
       : toolStatuses['/emote-utils'] === false ? 'disabled' : 'unavailable'
-  const emoteAvailabilityLabel = emoteStatus === 'enabled' ? 'Enabled'
-    : emoteStatus === 'checking' ? 'Checking availability…'
-      : emoteStatus === 'disabled' ? 'Disabled' : 'Unavailable'
+  // Like every other card, an enabled tool shows no status text.
+  const availabilityNote = {
+    '/emote-utils': emoteStatus === 'disabled' ? 'Disabled' : emoteStatus === 'unavailable' ? 'Unavailable' : null,
+    '/backend-support': !backendChecked || backendAccess?.enabled ? null
+      : backendAccess?.adminPreview ? 'Admin preview · disabled for users' : 'Disabled or unavailable',
+  }
   const openTool = path => { if (path !== '/emote-utils' || emoteStatus === 'enabled') navigate(path) }
 
   const [localError, setLocalError] = useState('')
@@ -340,6 +344,7 @@ export default function DashboardPage() {
      fetchBackendCatalog(controller.signal).then(({ data }) => {
        if (!controller.signal.aborted) setBackendAccess(data?.success ? data.data.access : null)
      }).catch(() => { if (!controller.signal.aborted) setBackendAccess(null) })
+       .finally(() => { if (!controller.signal.aborted) setBackendChecked(true) })
    })
    fetchToolStatus(controller.signal)
      .then(({ data }) => {
@@ -470,8 +475,7 @@ export default function DashboardPage() {
             </div>
             <span className={styles.cardLabel}>{feature.label}</span>
             <span className={styles.cardDesc}>{feature.desc}</span>
-          {feature.path === '/emote-utils' && <span>{emoteAvailabilityLabel}</span>}
-          {feature.path === '/backend-support' && <span>{backendAccess?.adminPreview ? 'Admin preview · disabled for users' : backendAccess?.enabled ? 'Enabled' : 'Disabled or unavailable'}</span>}
+          {availabilityNote[feature.path] && <span>{availabilityNote[feature.path]}</span>}
             <span className={styles.cardLockBadge} aria-hidden="true">🔒 Login required</span>
           </div>
         </span>
@@ -487,8 +491,7 @@ export default function DashboardPage() {
           </div>
           <span className={styles.cardLabel}>{feature.label}</span>
           <span className={styles.cardDesc}>{feature.desc}</span>
-          {feature.path === '/emote-utils' && <span>{emoteAvailabilityLabel}</span>}
-          {feature.path === '/backend-support' && <span>{backendAccess?.adminPreview ? 'Admin preview · disabled for users' : backendAccess?.enabled ? 'Enabled' : 'Disabled or unavailable'}</span>}
+          {availabilityNote[feature.path] && <span>{availabilityNote[feature.path]}</span>}
           <span className={styles.cardBadge}>Sprint {feature.sprint}</span>
           {toolStatuses[feature.path] === false && (
            <span className={styles.cardDisabledBadge}>
@@ -562,8 +565,7 @@ export default function DashboardPage() {
           </div>
           <span className={styles.cardLabel}>{feature.label}</span>
           <span className={styles.cardDesc}>{feature.desc}</span>
-          {feature.path === '/emote-utils' && <span>{emoteAvailabilityLabel}</span>}
-          {feature.path === '/backend-support' && <span>{backendAccess?.adminPreview ? 'Admin preview · disabled for users' : backendAccess?.enabled ? 'Enabled' : 'Disabled or unavailable'}</span>}
+          {availabilityNote[feature.path] && <span>{availabilityNote[feature.path]}</span>}
         </div>
       </div>
     )

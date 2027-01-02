@@ -66,7 +66,7 @@ class UserUtilsTest {
     @Test void allLegacyOwnerTablesAndRoleMetadataFollowDeletionContract() throws Exception {
         String[] tables={"emi_calculations","tax_calculations","ci_calculations","salary_calculations",
           "password_table","encryption_table","generator_table","user_vault_key","password_history","user_activity",
-          "user_favorites","tool_metrics","regex_patterns","tool_recommendations"};
+          "user_favorites","tool_metrics","regex_patterns","tool_recommendations","tool_usage_daily"};
         try(Connection db=fixture();Statement st=db.createStatement()) {
             st.execute("ALTER TABLE user_table ADD COLUMN role TEXT DEFAULT 'user'");
             for(String table:tables) {

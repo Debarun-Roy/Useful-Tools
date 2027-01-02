@@ -32,8 +32,8 @@ function ToolChip({ tool, onClick }) {
       {tool.usageCount != null && (
         <span className={styles.chipBadge}>{tool.usageCount}×</span>
       )}
-      {tool.trend != null && (
-        <span className={styles.chipBadge}>{tool.trend} uses</span>
+      {tool.trend > 0 && (
+        <span className={styles.chipBadge}>{tool.trend} {tool.trend === 1 ? 'use' : 'uses'}</span>
       )}
     </button>
   )
@@ -59,7 +59,7 @@ export default function ToolRecommendations({ username, onSelectTool, emoteEnabl
 
         // Fetch personal recs for logged-in users only
         if (!isGuest && username) {
-          const params = new URLSearchParams({ username, limit: 5 })
+          const params = new URLSearchParams({ limit: 5 })
           const recResp = await request(`/search/recommendations?${params}`)
           if (!cancelled && recResp.data?.success) {
             setRecs(recResp.data.data?.recommendations || [])

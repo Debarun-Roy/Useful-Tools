@@ -12,15 +12,15 @@ function editable(s, sample) {
 function Select({ label, value, values, onChange }) {
   return <label>{label}<select aria-label={label} value={value} onChange={e => onChange(e.target.value)}>{values.map(v => <option key={v} value={v}>{v === '\t' ? 'tab' : v}</option>)}</select></label>
 }
-export default function RestEditor({ capability, active, navigationRevision, onNavigationChange }) {
+export default function RestEditor({ isGuest = false, capability, active, navigationRevision, onNavigationChange }) {
   const [target, setTarget] = useState('java')
   function changeTarget(value) { onNavigationChange(); setTarget(value) }
   return <>
-    <AuthEditor sample={javaSample} capability={capability} active={active && target === 'java'} onTargetChange={changeTarget} navigationRevision={navigationRevision} />
-    <AuthEditor sample={pythonSample} capability={{ ...capability, ...capability?.python }} active={active && target === 'python'} onTargetChange={changeTarget} navigationRevision={navigationRevision} />
+    <AuthEditor isGuest={isGuest} sample={javaSample} capability={capability} active={active && target === 'java'} onTargetChange={changeTarget} navigationRevision={navigationRevision} />
+    <AuthEditor isGuest={isGuest} sample={pythonSample} capability={{ ...capability, ...capability?.python }} active={active && target === 'python'} onTargetChange={changeTarget} navigationRevision={navigationRevision} />
   </>
 }
-function AuthEditor({ sample, capability, active, onTargetChange, navigationRevision }) {
+function AuthEditor({ isGuest, sample, capability, active, onTargetChange, navigationRevision }) {
   const python = sample.target === 'python'
   const title = python ? 'Python auth starter' : 'Java auth starter'
   const [draft, setDraft] = useState(() => structuredClone(sample)), [json, setJson] = useState(() => text(sample))
@@ -71,7 +71,7 @@ function AuthEditor({ sample, capability, active, onTargetChange, navigationRevi
   return <section aria-label={title} hidden={!active}>
     <h2>{title}</h2>
     <p>Standalone {python ? 'FastAPI' : 'Servlet'} application with registration, login, logout, sessions and CSRF. Contract {capability?.schemaVersion} · template {capability?.templateVersion}. Enter environment variable names, never real credentials.</p>
-    {!capability?.canGenerate && <p>Generation requires registered access and an enabled tool, or disabled-tool admin preview.</p>}
+    {!capability?.canGenerate && <p>{isGuest ? '🔒 Please log in to generate and download files.' : 'Generation requires registered access and an enabled tool, or disabled-tool admin preview.'}</p>}
     <label>Auth target<select aria-label="Auth target" value={draft.target} onChange={e => onTargetChange(e.target.value)}><option value="java">Java · Jakarta Servlets</option><option value="python">Python · FastAPI</option></select></label>
     <p>Java and Python drafts stay independent, including unapplied JSON. Switching targets never converts or discards either draft.</p>
     <fieldset disabled={unapplied}><legend>Auth guided configuration</legend>
@@ -107,8 +107,8 @@ function AuthEditor({ sample, capability, active, onTargetChange, navigationRevi
     <div className={styles.actions}>
       <button type="button" disabled={!unapplied} onClick={apply}>Apply auth JSON</button>
       <button type="button" disabled={!unapplied} onClick={() => { setJson(text(draft)); setUnapplied(false); invalidate('Unapplied changes discarded explicitly.') }}>Discard auth JSON changes</button>
-      <button className={styles.primaryAction} type="button" disabled={busy || !capability?.canGenerate} onClick={generate}>Generate auth preview</button>
-      <button type="button" disabled={busy || !result || !capability?.canExport} onClick={download}>Download auth ZIP</button>
+      <button className={styles.primaryAction} type="button" disabled={busy || !capability?.canGenerate} onClick={generate}>Generate auth preview{isGuest && <span aria-hidden="true"> 🔒</span>}</button>
+      <button type="button" disabled={busy || !result || !capability?.canExport} onClick={download}>Download auth ZIP{isGuest && <span aria-hidden="true"> 🔒</span>}</button>
     </div>
     <p role="status" aria-live="polite">{status}</p>
     {findings.length > 0 && <ul>{findings.map((f, i) => <li key={i}><button type="button" onClick={() => { editor.current?.focus(); setStatus(`Correct ${f.path} in the preserved JSON.`) }}>{f.ruleId} · {f.path}</button></li>)}</ul>}

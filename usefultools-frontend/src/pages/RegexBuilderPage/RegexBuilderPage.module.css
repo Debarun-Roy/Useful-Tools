@@ -59,14 +59,16 @@
 }
 
 .backBtn {
-  padding: 7px 12px;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--clr-dark-text);
-  border-color: rgba(126, 200, 227, 0.24);
+  padding: 6px 14px;
+  background: transparent;
+  color: var(--clr-dark-muted);
+  font-weight: 600;
+  border-color: var(--clr-dark-border);
 }
 
 .backBtn:hover {
-  border-color: var(--clr-accent);
+  color: var(--clr-dark-text);
+  border-color: var(--clr-accent-bright);
 }
 
 .hero {

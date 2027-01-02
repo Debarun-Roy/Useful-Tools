@@ -871,3 +871,8 @@ export const saveMyEmote = (entry, signal) => {
   return request(`/emotes/mine${id ? `/${encodeURIComponent(id)}` : ''}`, { method: id ? 'PUT' : 'POST', isJson: true, body: { name, value, kind, categoryId, tags, ...(id ? { revision } : {}) }, signal })
 }
 export const deleteMyEmote = (entry, signal) => request(`/emotes/mine/${encodeURIComponent(entry.id)}?revision=${entry.revision}`, { method: 'DELETE', signal })
+
+// ── Tool usage (Trending this week, For you) ──
+
+export const recordToolUsage =
+  (toolPath) => request('/search/record-usage', { method: 'POST', isJson: true, body: { toolPath } })

@@ -5,6 +5,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -182,93 +184,76 @@ public class FormatterDAO {
     // ── TOOL RECOMMENDATIONS ─────────────────────────────────────────────────
 
     /**
-     * Records or updates a tool usage for recommendation tracking.
-     *
-     * @param username Username
-     * @param toolPath Tool path (e.g., "/calculator", "/text-utils")
-     * @param toolName Tool display name (e.g., "Calculator", "Text Utilities")
-     * @throws SQLException if the database operation fails
+     * Records one use of a tool: the all-time count behind "For you" and the
+     * daily count behind "Trending this week".
      */
     public void recordToolUsage(String username, String toolPath, String toolName)
             throws SQLException {
-        String sql = "INSERT INTO tool_recommendations " +
-                "(username, tool_path, tool_name, usage_count, last_used_at) " +
-                "VALUES (?, ?, ?, 1, ?) " +
-                "ON CONFLICT(username, tool_path) DO UPDATE SET " +
-                "usage_count = usage_count + 1, last_used_at = ?";
-        
-        try (Connection conn = DatabaseUtils.getSQLite3Connection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            String now = Instant.now().toString();
-            stmt.setString(1, username);
-            stmt.setString(2, toolPath);
-            stmt.setString(3, toolName);
-            stmt.setString(4, now);
-            stmt.setString(5, now);
-            stmt.executeUpdate();
+        try (Connection conn = DatabaseUtils.getSQLite3Connection()) {
+            recordToolUsage(conn, username, toolPath, toolName, Instant.now());
         }
     }
 
+    static void recordToolUsage(Connection conn, String username, String toolPath, String toolName, Instant when)
+            throws SQLException {
+        LocalDate day = when.atZone(ZoneOffset.UTC).toLocalDate();
+        emotes.EmoteDb.transaction(conn, true, () -> {
+            try (PreparedStatement total = conn.prepareStatement(
+                    "INSERT INTO tool_recommendations " +
+                    "(username, tool_path, tool_name, usage_count, last_used_at) " +
+                    "VALUES (?, ?, ?, 1, ?) " +
+                    "ON CONFLICT(username, tool_path) DO UPDATE SET " +
+                    "usage_count = usage_count + 1, last_used_at = excluded.last_used_at")) {
+                total.setString(1, username);
+                total.setString(2, toolPath);
+                total.setString(3, toolName);
+                total.setString(4, when.toString());
+                total.executeUpdate();
+            }
+            try (PreparedStatement daily = conn.prepareStatement(
+                    "INSERT INTO tool_usage_daily (username, tool_path, day, uses) VALUES (?, ?, ?, 1) " +
+                    "ON CONFLICT(username, tool_path, day) DO UPDATE SET uses = uses + 1")) {
+                daily.setString(1, username);
+                daily.setString(2, toolPath);
+                daily.setString(3, day.toString());
+                daily.executeUpdate();
+            }
+            try (PreparedStatement expired = conn.prepareStatement("DELETE FROM tool_usage_daily WHERE day < ?")) {
+                expired.setString(1, day.minusDays(30).toString());
+                expired.executeUpdate();
+            }
+            return null;
+        });
+    }
+
     /**
-     * Returns site-wide trending tools ordered by total usage in the last 7 days.
+     * Returns the most used tools across all users over the last seven days,
+     * today included. Empty when nothing was used in that time.
      *
-     * Aggregates usage_count across all users, grouped by tool_path. Falls back
-     * to all-time counts if the last_used_at column is unavailable (e.g. during
-     * first-run before any data exists).
-     *
-     * @param limit Maximum number of tools to return (capped at 20 server-side)
-     * @return List of maps: { toolPath, toolName, icon, trend (total uses) }
-     * @throws SQLException if the database operation fails
+     * @return List of maps: { toolPath, trend (uses in the window) }
      */
     public List<Map<String, Object>> getTrendingTools(int limit) throws SQLException {
-        // Aggregate across all users over the last 7 days; fall back to all-time.
-        String sql =
-            "SELECT tool_path, tool_name, SUM(usage_count) AS trend " +
-            "FROM tool_recommendations " +
-            "WHERE last_used_at >= datetime('now', '-7 days') " +
-            "GROUP BY tool_path " +
-            "ORDER BY trend DESC " +
-            "LIMIT ?";
+        try (Connection conn = DatabaseUtils.getSQLite3Connection()) {
+            return getTrendingTools(conn, limit, LocalDate.now(ZoneOffset.UTC));
+        }
+    }
 
+    static List<Map<String, Object>> getTrendingTools(Connection conn, int limit, LocalDate today) throws SQLException {
         List<Map<String, Object>> results = new ArrayList<>();
-
-        try (Connection conn = DatabaseUtils.getSQLite3Connection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setInt(1, Math.min(limit, 20));
+        try (PreparedStatement stmt = conn.prepareStatement(
+                "SELECT tool_path, SUM(uses) AS trend FROM tool_usage_daily WHERE day >= ? " +
+                "GROUP BY tool_path ORDER BY trend DESC, tool_path LIMIT ?")) {
+            stmt.setString(1, today.minusDays(6).toString());
+            stmt.setInt(2, limit);
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
                     Map<String, Object> row = new LinkedHashMap<>();
-                    row.put("toolPath",  rs.getString("tool_path"));
-                    row.put("toolName",  rs.getString("tool_name"));
-                    row.put("trend",     rs.getLong("trend"));
+                    row.put("toolPath", rs.getString("tool_path"));
+                    row.put("trend",    rs.getLong("trend"));
                     results.add(row);
                 }
             }
         }
-
-        // If no data in the last 7 days, fall back to all-time top tools
-        if (results.isEmpty()) {
-            String fallbackSql =
-                "SELECT tool_path, tool_name, SUM(usage_count) AS trend " +
-                "FROM tool_recommendations " +
-                "GROUP BY tool_path " +
-                "ORDER BY trend DESC " +
-                "LIMIT ?";
-            try (Connection conn = DatabaseUtils.getSQLite3Connection();
-                 PreparedStatement stmt = conn.prepareStatement(fallbackSql)) {
-                stmt.setInt(1, Math.min(limit, 20));
-                try (ResultSet rs = stmt.executeQuery()) {
-                    while (rs.next()) {
-                        Map<String, Object> row = new LinkedHashMap<>();
-                        row.put("toolPath",  rs.getString("tool_path"));
-                        row.put("toolName",  rs.getString("tool_name"));
-                        row.put("trend",     rs.getLong("trend"));
-                        results.add(row);
-                    }
-                }
-            }
-        }
-
         return results;
     }
 
