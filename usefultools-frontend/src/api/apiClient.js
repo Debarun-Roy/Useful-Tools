@@ -283,6 +283,15 @@ export const validateSession =
 export const fetchUserProfile =
   () => request('/user/profile')
 
+// Detailed usage dashboard. With `since` (the version of the last report) the
+// server holds the request until the numbers change, for about 25 seconds.
+export const fetchUsageReport =
+  ({ days, timeZone, since }, signal) => {
+    const params = new URLSearchParams({ window: days, tz: timeZone })
+    if (since) params.append('since', since)
+    return request(`/user/usage?${params}`, { signal })
+  }
+
 // "Delete My Data" — wipes usage data, keeps the account/login intact.
 // The target user is derived from the session server-side; no username
 // is (or should be) sent from the client.

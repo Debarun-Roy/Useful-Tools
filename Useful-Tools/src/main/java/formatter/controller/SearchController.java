@@ -81,6 +81,13 @@ public class SearchController extends HttpServlet {
                     "Convert data files between CSV, JSON, and XML; batch-convert images to PNG, JPEG, or WebP")
     );
 
+    /** Tool path to display name, for every tool, in registry order. */
+    public static Map<String, String> toolNames() {
+        Map<String, String> names = new LinkedHashMap<>();
+        ALL_TOOLS.forEach(tool -> names.put(tool.path, tool.name));
+        return names;
+    }
+
     private static class RecordUsageRequest {
         String toolPath;
     }

@@ -259,6 +259,13 @@ export default function ProfilePage() {
                   <span aria-hidden="true">💬</span> Give Feedback
                 </button>
 
+                <button
+                  type="button"
+                  className={styles.feedbackBtn}
+                  onClick={() => navigate('/usage')}
+                >
+                  <span aria-hidden="true">📈</span> View Detailed Usage
+                </button>
                 <div className={styles.settingsWrap} ref={settingsRef}>
                 <button
                   type="button"

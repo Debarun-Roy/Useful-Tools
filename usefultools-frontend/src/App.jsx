@@ -22,6 +22,7 @@ const CalculatorPage           = lazy(() => import('./pages/CalculatorPage/Calcu
 const NumberAnalyserPage       = lazy(() => import('./pages/NumberAnalyzerPage/NumberAnalyzerPage'))
 const PasswordVaultPage        = lazy(() => import('./pages/PasswordVaultPage/PasswordVaultPage'))
 const ProfilePage              = lazy(() => import('./pages/ProfilePage/ProfilePage'))
+const UsagePage                = lazy(() => import('./pages/UsagePage/UsagePage'))
 const UnitConverterPage        = lazy(() => import('./pages/UnitConverterPage/UnitConverterPage'))
 const TextUtilitiesPage        = lazy(() => import('./pages/TextUtilitiesPage/TextUtilitiesPage'))
 const EncodingDecodingPage     = lazy(() => import('./pages/EncodingDecodingPage/EncodingDecodingPage'))
@@ -98,6 +99,9 @@ export default function App() {
               } />
               <Route path="/profile" element={
                 <ProtectedRoute><ProfilePage /></ProtectedRoute>
+              } />
+              <Route path="/usage" element={
+                <ProtectedRoute><UsagePage /></ProtectedRoute>
               } />
               <Route path="/text-utils" element={
                 <ProtectedRoute><TextUtilitiesPage /></ProtectedRoute>

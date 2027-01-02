@@ -11,6 +11,9 @@
     <welcome-file>index.html</welcome-file>
   </welcome-file-list>
 
+  <!-- Filters in front of the asynchronous /api/user/usage servlet need
+       async-supported; without it on every one, startAsync() fails. -->
+
   <!-- ── Filter declarations ─────────────────────────────────────────────── -->
 
   <!-- SameSiteFilter configures app-created cookies. CookieConfigListener
@@ -18,6 +21,7 @@
   <filter>
     <filter-name>SameSiteFilter</filter-name>
     <filter-class>common.filter.SameSiteFilter</filter-class>
+    <async-supported>true</async-supported>
   </filter>
 
   <!--
@@ -29,11 +33,13 @@
   <filter>
     <filter-name>SecurityHeadersFilter</filter-name>
     <filter-class>common.filter.SecurityHeadersFilter</filter-class>
+    <async-supported>true</async-supported>
   </filter>
 
   <filter>
     <filter-name>CorsFilter</filter-name>
     <filter-class>common.filter.CorsFilter</filter-class>
+    <async-supported>true</async-supported>
   </filter>
 
   <!--
@@ -48,6 +54,7 @@
   <filter>
     <filter-name>AuthFilter</filter-name>
     <filter-class>common.filter.AuthFilter</filter-class>
+    <async-supported>true</async-supported>
   </filter>
 
   <!--
@@ -60,6 +67,7 @@
   <filter>
     <filter-name>GuestRestrictionFilter</filter-name>
     <filter-class>common.filter.GuestRestrictionFilter</filter-class>
+    <async-supported>true</async-supported>
   </filter>
 
   <!--
@@ -71,6 +79,7 @@
   <filter>
     <filter-name>CsrfFilter</filter-name>
     <filter-class>common.filter.CsrfFilter</filter-class>
+    <async-supported>true</async-supported>
   </filter>
 
   <!--
@@ -92,6 +101,7 @@
   <filter>
     <filter-name>MetricsFilter</filter-name>
     <filter-class>common.filter.MetricsFilter</filter-class>
+    <async-supported>true</async-supported>
   </filter>
 
   <filter>
