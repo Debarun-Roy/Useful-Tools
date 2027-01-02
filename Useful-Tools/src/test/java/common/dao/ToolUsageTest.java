@@ -34,7 +34,7 @@ class ToolUsageTest {
     @Test
     void oldDailyCountsAreRemovedAndNothingTrendsWithoutRecentUse() throws Exception {
         try (Connection db = database()) {
-            use(db, "synthetic-A", "/vault", "2026-11-01T12:00:00Z", 1);
+            use(db, "synthetic-A", "/vault", "2026-10-01T12:00:00Z", 1);
             assertTrue(FormatterDAO.getTrendingTools(db, 6, TODAY).isEmpty());
             use(db, "synthetic-A", "/calculator", "2027-01-10T12:00:00Z", 1);
             try (var rows = db.createStatement().executeQuery("SELECT count(*) FROM tool_usage_daily")) {

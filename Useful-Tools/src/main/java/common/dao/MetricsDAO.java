@@ -47,7 +47,8 @@ import common.DatabaseUtils;
  *     created_at        TEXT    NOT NULL      -- ISO-8601 instant
  *   )
  *
- *   Indexes: (tool_name, created_at DESC) and (created_at DESC).
+ *   Indexes: (tool_name, created_at DESC), (created_at DESC) and
+ *   (username, created_at DESC).
  *
  * ── A note on memory_bytes ────────────────────────────────────────────────
  * There is no reliable way to measure the memory footprint of a single
@@ -169,6 +170,10 @@ public class MetricsDAO {
                 "CREATE INDEX IF NOT EXISTS idx_tool_metrics_time "
                 + "ON tool_metrics(created_at DESC);"
             );
+            st.executeUpdate(
+                "CREATE INDEX IF NOT EXISTS idx_tool_metrics_user_time "
+                + "ON tool_metrics(username, created_at DESC);"
+            );
         }
     }
 
@@ -247,6 +252,7 @@ public class MetricsDAO {
                 pruneOld(conn);
             }
 
+            usage.UsageSignals.changed(username);
             return id;
 
         } catch (SQLException e) {

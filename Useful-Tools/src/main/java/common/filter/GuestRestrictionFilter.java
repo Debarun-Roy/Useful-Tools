@@ -37,6 +37,7 @@ import jakarta.servlet.http.HttpSession;
  *   /api/passwords/export   — download encrypted vault JSON
  *   /api/auth/update-password — change account password
  *   /api/user/profile       — view activity summary
+ *   /api/user/usage         — view detailed usage dashboard
  *   /api/user/delete-data   — wipe usage data ("Delete My Data")
  *   /api/user/remove-account — delete the account ("Remove My Account")
  *
@@ -58,6 +59,7 @@ public class GuestRestrictionFilter implements Filter {
             "/api/passwords/generated-history",
             "/api/auth/update-password",
             "/api/user/profile",
+            "/api/user/usage",
             "/api/user/delete-data",
             "/api/user/remove-account"
     );

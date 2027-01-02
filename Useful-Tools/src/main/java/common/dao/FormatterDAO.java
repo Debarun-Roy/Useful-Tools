@@ -192,6 +192,7 @@ public class FormatterDAO {
         try (Connection conn = DatabaseUtils.getSQLite3Connection()) {
             recordToolUsage(conn, username, toolPath, toolName, Instant.now());
         }
+        usage.UsageSignals.changed(username);
     }
 
     static void recordToolUsage(Connection conn, String username, String toolPath, String toolName, Instant when)
@@ -219,7 +220,7 @@ public class FormatterDAO {
                 daily.executeUpdate();
             }
             try (PreparedStatement expired = conn.prepareStatement("DELETE FROM tool_usage_daily WHERE day < ?")) {
-                expired.setString(1, day.minusDays(30).toString());
+                expired.setString(1, day.minusDays(MetricsDAO.RETENTION_DAYS).toString());
                 expired.executeUpdate();
             }
             return null;
