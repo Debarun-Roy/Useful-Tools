@@ -85,36 +85,53 @@ public class DatabaseInitializer implements ServletContextListener {
 
         ensureUniqueUsernames(conn);
 
-        if ("staging".equalsIgnoreCase(profile == null ? "" : profile.trim())) {
-            // Stage uses the same pinned migrations and packaged catalog as the
-            // isolated local runner. Production keeps its operator-only lifecycle.
+        String environment = profile == null ? "" : profile.trim().toLowerCase(java.util.Locale.ROOT);
+        if ("staging".equals(environment)) {
             try {
-                emotes.EmoteMigration.migrate(conn);
-                System.out.println("[DatabaseInitializer] ✓ staging EmoteUtils catalog migration complete");
-                emotes.PrivateMigration.migrate(conn);
-                System.out.println("[DatabaseInitializer] ✓ staging EmoteUtils private migration complete");
-                try {
-                    emotes.CatalogSeed.load();
-                    System.out.println("[DatabaseInitializer] ✓ staging EmoteUtils catalog validated");
-                    emotes.CatalogImport.install(conn);
-                    System.out.println("[DatabaseInitializer] ✓ staging EmoteUtils catalog import complete");
-                } catch (SQLException | RuntimeException catalogError) {
-                    if (emotes.CatalogImport.isInstalledAndActive(conn)) {
-                        System.err.println("[DatabaseInitializer] WARNING: catalog resource validation failed, "
-                                + "but persistent staging database already contains a validated active catalog");
-                        catalogError.printStackTrace();
-                    } else {
-                        throw catalogError;
-                    }
-                }
+                installEmoteUtils(conn);
             } catch (SQLException | RuntimeException e) {
-                String detail=e.getMessage();
-                if(detail==null || detail.isBlank()) detail=e.getClass().getSimpleName();
-                throw new SQLException("Staging EmoteUtils initialization failed: " + detail
+                throw new SQLException("Staging EmoteUtils initialization failed: " + describe(e)
                         + "; existing database data was not reset", e);
+            }
+        } else if ("production".equals(environment)) {
+            // One tool must never take the whole production site down.
+            try {
+                common.dao.ToolToggleDAO.enableOnce(conn, "/backend-support");
+            } catch (SQLException | RuntimeException e) {
+                System.err.println("[DatabaseInitializer] WARNING: Backend Support could not be enabled; "
+                        + "other tools are unaffected: " + describe(e));
+            }
+            try {
+                installEmoteUtils(conn);
+                common.dao.ToolToggleDAO.enableOnce(conn, "/emote-utils");
+            } catch (SQLException | RuntimeException e) {
+                System.err.println("[DatabaseInitializer] WARNING: EmoteUtils could not be prepared, "
+                        + "so its availability was not changed; other tools are unaffected: " + describe(e));
             }
         }
         common.dao.ToolToggleDAO.applyEnvironmentDefaults(conn, profile);
+    }
+
+    /** Applies the pinned migrations and the packaged catalog. Safe to repeat; private entries are kept. */
+    private static void installEmoteUtils(Connection conn) throws SQLException {
+        emotes.EmoteMigration.migrate(conn);
+        System.out.println("[DatabaseInitializer] ✓ EmoteUtils catalog migration complete");
+        emotes.PrivateMigration.migrate(conn);
+        System.out.println("[DatabaseInitializer] ✓ EmoteUtils private migration complete");
+        try {
+            emotes.CatalogImport.install(conn);
+            System.out.println("[DatabaseInitializer] ✓ EmoteUtils catalog validated and imported");
+        } catch (SQLException | RuntimeException catalogError) {
+            if (!emotes.CatalogImport.isInstalledAndActive(conn)) throw catalogError;
+            System.err.println("[DatabaseInitializer] WARNING: catalog resource validation failed, "
+                    + "but the database already contains a validated active catalog");
+            catalogError.printStackTrace();
+        }
+    }
+
+    private static String describe(Exception e) {
+        String detail = e.getMessage();
+        return detail == null || detail.isBlank() ? e.getClass().getSimpleName() : detail;
     }
 
     /**
