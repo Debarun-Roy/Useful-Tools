@@ -25,7 +25,7 @@ function ColumnSelect({ label, value, sources, onChange }) {
   return <label>{label}<select value={value ? `${value.sourceAlias}/${value.columnId}` : ''} onChange={e => { const [alias, id] = e.target.value.split('/'); onChange(ref(alias, id)) }}><option value="" disabled>Select column</option>{sources.flatMap(({ alias, table }) => (table?.columns || []).map(c => <option key={`${alias}/${c.id}`} value={`${alias}/${c.id}`}>{alias} · {c.name}</option>))}</select></label>
 }
 
-export default function B3Editor({ module, capability, active }) {
+export default function B3Editor({ isGuest = false, module, capability, active }) {
   const [draft, setDraft] = useState(() => structuredClone(samples[module]))
   const [json, setJson] = useState(() => text(samples[module]))
   const [unapplied, setUnapplied] = useState(false)
@@ -75,7 +75,7 @@ export default function B3Editor({ module, capability, active }) {
   return <section aria-label={titles[module]} hidden={!active}>
     <h2>{titles[module]}</h2>
     <p>Contract {capability?.schemaVersion} · template {capability?.templateVersion}. {module === 'evaluator' ? 'Diagnostics never execute SQL.' : 'SQL is exported for operator review; UsefulTools never connects to your database.'}</p>
-    {!capability?.canGenerate && <p>Generation and report export require registered access and an enabled tool, or explicit disabled admin preview.</p>}
+    {!capability?.canGenerate && <p>{isGuest ? '🔒 Please log in to generate and download files.' : 'Generation and report export require registered access and an enabled tool, or explicit disabled admin preview.'}</p>}
     <fieldset disabled={unapplied}><legend>Guided configuration</legend>
       <label>{module} dialect<select value={draft.target} onChange={e => edit(n => { n.target = e.target.value; for (const key of ['before', 'after', 'schema']) if (n[key]?.target) n[key].target = e.target.value })}><option>sqlite</option><option>postgresql</option></select></label>
       {module === 'migration' && <>
@@ -125,7 +125,7 @@ export default function B3Editor({ module, capability, active }) {
       </>}
     </fieldset>
     <label>Full {module} specification JSON<textarea ref={editor} value={json} maxLength={1048576} rows={16} spellCheck={false} onChange={e => { invalidate('JSON changes are unapplied. Guided controls are locked until apply or explicit discard.'); setJson(e.target.value); setUnapplied(true) }} /></label>
-    <div className={styles.actions}><button type="button" onClick={apply}>Apply {module} JSON</button><button type="button" disabled={!unapplied} onClick={() => { setJson(text(draft)); setUnapplied(false); invalidate('Unapplied edits explicitly discarded.') }}>Discard unapplied {module} JSON</button><button className={styles.primaryAction} type="button" disabled={busy || literalText !== null || !capability?.canGenerate} onClick={generate}>{module === 'evaluator' ? 'Evaluate schema' : `Generate ${module}`}</button><button type="button" disabled={busy || !result || !capability?.canExport} onClick={download}>{module === 'evaluator' ? 'Download evaluation report' : `Download ${module} ZIP`}</button></div>
+    <div className={styles.actions}><button type="button" onClick={apply}>Apply {module} JSON</button><button type="button" disabled={!unapplied} onClick={() => { setJson(text(draft)); setUnapplied(false); invalidate('Unapplied edits explicitly discarded.') }}>Discard unapplied {module} JSON</button><button className={styles.primaryAction} type="button" disabled={busy || literalText !== null || !capability?.canGenerate} onClick={generate}>{module === 'evaluator' ? 'Evaluate schema' : `Generate ${module}`}{isGuest && <span aria-hidden="true"> 🔒</span>}</button><button type="button" disabled={busy || !result || !capability?.canExport} onClick={download}>{module === 'evaluator' ? 'Download evaluation report' : `Download ${module} ZIP`}{isGuest && <span aria-hidden="true"> 🔒</span>}</button></div>
     <p role="status" aria-label={`${module} status`} aria-live="polite" aria-atomic="true">{status}</p>
     {details?.changes && <section aria-label="Migration change summary"><h3>Added / Changed / Removed / Manual</h3>{details.noOp && <p>No-op: snapshots have no changes.</p>}<ul>{details.changes.map((c, i) => <li key={i}>{c.category}: {c.code} <button type="button" onClick={() => navigate(c.path)}>{c.path}</button></li>)}</ul></section>}
     <section aria-label={`${module} findings`}><h3>Findings</h3><label>Finding severity<select value={severity} onChange={e => setSeverity(e.target.value)}><option value="all">All</option><option value="error">Error</option><option value="warning">Warning</option><option value="info">Info</option></select></label>{(details?.truncated || result?.truncated) && <p>Findings truncated at 100.</p>}<ol>{findings.filter(f => severity === 'all' || f.severity === severity).map((f, i) => <li key={i}><strong>{f.severity}: {f.ruleId}</strong> <button type="button" onClick={() => navigate(f.path)}>{f.path}</button><p>{f.message} {f.suggestion}</p>{f.blocks && <p>Blocks: {f.blocks.join(', ') || 'advisory only'}</p>}</li>)}</ol>{details?.checksNotRun?.length > 0 && <><h4>Checks not run</h4><ul>{details.checksNotRun.map((f, i) => <li key={i}>{f.ruleId} at {f.path}: {f.reasonCode}</li>)}</ul></>}</section>

@@ -11,7 +11,7 @@ function editable(s) {
 function Select({ label, value, values, onChange }) {
   return <label>{label}<select aria-label={label} value={value} onChange={e => onChange(e.target.value)}>{values.map(v => <option key={v} value={v}>{v === '\t' ? 'tab' : v}</option>)}</select></label>
 }
-export default function EtlEditor({ capability, active }) {
+export default function EtlEditor({ isGuest = false, capability, active }) {
   const [draft, setDraft] = useState(() => structuredClone(sample)), [json, setJson] = useState(() => text(sample))
   const [unapplied, setUnapplied] = useState(false), [busy, setBusy] = useState(false), [result, setResult] = useState(null)
   const [findings, setFindings] = useState([]), [file, setFile] = useState(''), [status, setStatus] = useState('Configure a local ETL job. Drafts stay in memory only.')
@@ -62,7 +62,7 @@ export default function EtlEditor({ capability, active }) {
   return <section aria-label="Python ETL generator" hidden={!active}>
     <h2>Python ETL generator</h2>
     <p>Local CSV or JSON array to one existing SQLite or PostgreSQL table. Contract {capability?.schemaVersion} · template {capability?.templateVersion}. Do not enter dataset rows or credentials here.</p>
-    {!capability?.canGenerate && <p>Generation requires registered access and an enabled tool, or disabled-tool admin preview.</p>}
+    {!capability?.canGenerate && <p>{isGuest ? '🔒 Please log in to generate and download files.' : 'Generation requires registered access and an enabled tool, or disabled-tool admin preview.'}</p>}
     <fieldset disabled={unapplied}><legend>ETL guided configuration</legend>
       <div className={styles.controls}>
         <Select label="ETL destination" value={draft.target} values={['sqlite', 'postgresql']} onChange={v => edit(n => { n.target = v; n.schema.target = v })} />
@@ -97,7 +97,7 @@ export default function EtlEditor({ capability, active }) {
       <p>Run the generated program with --dry-run first: no credentials or database writes, and no checkpoint changes. Dry run cannot prove destination constraints. Strict stops and rolls back the current batch; continue records row rejects with savepoints. Exit codes and bounded diagnostics are documented in the bundle.</p>
     </fieldset>
     <label>ETL specification JSON<textarea ref={editor} rows={16} spellCheck={false} value={json} onChange={e => { setJson(e.target.value); setUnapplied(true); invalidate('Unapplied JSON edits preserved. Apply or discard before guided editing.') }} /></label>
-    <div className={styles.actions}><button type="button" disabled={!unapplied} onClick={apply}>Apply ETL JSON</button><button type="button" disabled={!unapplied} onClick={() => { setJson(text(draft)); setUnapplied(false); invalidate('Unapplied edits discarded explicitly.') }}>Discard ETL JSON changes</button><button className={styles.primaryAction} type="button" disabled={busy || !capability?.canGenerate} onClick={generate}>Generate ETL preview</button><button type="button" disabled={busy || !result || !capability?.canExport} onClick={download}>Download ETL ZIP</button></div>
+    <div className={styles.actions}><button type="button" disabled={!unapplied} onClick={apply}>Apply ETL JSON</button><button type="button" disabled={!unapplied} onClick={() => { setJson(text(draft)); setUnapplied(false); invalidate('Unapplied edits discarded explicitly.') }}>Discard ETL JSON changes</button><button className={styles.primaryAction} type="button" disabled={busy || !capability?.canGenerate} onClick={generate}>Generate ETL preview{isGuest && <span aria-hidden="true"> 🔒</span>}</button><button type="button" disabled={busy || !result || !capability?.canExport} onClick={download}>Download ETL ZIP{isGuest && <span aria-hidden="true"> 🔒</span>}</button></div>
     <p role="status" aria-live="polite">{status}</p>
     {findings.length > 0 && <ul>{findings.map((f, i) => <li key={i}><button type="button" onClick={() => { editor.current?.focus(); setStatus(`Correct ${f.path} in the preserved JSON.`) }}>{f.ruleId} · {f.path}</button></li>)}</ul>}
     {result && <><p>Bundle digest: <code>{result.digest}</code></p><label>ETL preview file<select value={file} onChange={e => setFile(e.target.value)}>{result.files.map(f => <option key={f.path}>{f.path}</option>)}</select></label><button type="button" onClick={copyArtifact}>Copy ETL artifact</button><pre aria-label="ETL artifact content">{activeFile?.content}</pre></>}

@@ -10,19 +10,16 @@ import { request } from '../api/apiClient'
  * ── Features ─────────────────────────────────────────────────────────────
  * - Fuzzy search tools by name/description
  * - Get personalized tool recommendations based on usage
- * - Record tool usage for future recommendations
  * - Debounced search requests to avoid excessive API calls
  *
  * ── API Endpoints ────────────────────────────────────────────────────────
  * GET  /api/search/tools              - Search tools
  * GET  /api/search/recommendations    - Get recommendations
- * POST /api/search/record-usage       - Record tool usage
  *
  * ── Usage ────────────────────────────────────────────────────────────────
- *   const { search, searchResults, recommendations, recordUsage, loading } = useSearch(username)
+ *   const { search, searchResults, recommendations, loading } = useSearch(username)
  *   await search('calculator')
  *   await recommendations(5)
- *   await recordUsage('/calculator')
  */
 export function useSearch(username) {
   const [searchResults, setSearchResults] = useState([])
@@ -106,46 +103,11 @@ export function useSearch(username) {
     [username]
   )
 
-  /**
-   * Records usage of a tool for recommendation tracking.
-   *
-   * @param toolPath Tool path (e.g., "/calculator")
-   * @param toolName Optional tool display name
-   * @returns Promise<Object> Server response
-   */
-  const recordUsage = useCallback(
-    async (toolPath, toolName = null) => {
-      if (!toolPath) {
-        return null
-      }
-
-      try {
-        const { status, data: json } = await request('/search/record-usage', {
-          method: 'POST',
-          isJson: true,
-          body: { toolPath, toolName: toolName || toolPath },
-        })
-
-        if (status !== 200) {
-          console.warn('Failed to record usage:', json.error)
-          return null
-        }
-
-        return json.data
-      } catch (err) {
-        console.warn('Failed to record usage:', err)
-        return null
-      }
-    },
-    []
-  )
-
   return {
     search,
     searchResults,
     recommendations,
     getRecommendations,
-    recordUsage,
     loading,
     error,
   }

@@ -17,9 +17,9 @@ export default function EmoteUtilsPage() {
   function back() { if (!hasDraft() || window.confirm('Discard this unsaved expression and leave?')) { clearDraft(); navigate('/dashboard') } }
   async function signOut() { logout(); try { await logoutUser() } catch { /* local identity is already cleared */ } }
   return <div className={styles.page}>
-    <AppHeader username={username} onLogout={signOut} onBack={back} glyph=":)" />
+    <AppHeader username={username} onLogout={signOut} onBack={back} glyph=":)" actions={<ThemePicker />} />
     <main className={styles.main}>
-      <div className={styles.title}><div><p>Expressions, ready to copy</p><h1>EmoteUtils</h1></div><ThemePicker /></div>
+      <div className={styles.title}><div><p>Expressions, ready to copy</p><h1>EmoteUtils</h1></div></div>
       <p>Browse emoji, text faces, kaomoji and symbols. Appearance depends on your platform; names and code points remain available.</p>
       {access.status === 'enabled' ? <EmoteWorkbench key={access.identity} identity={access.identity} isGuest={isGuest} onSignIn={() => { logout(); navigate('/login') }}>{start => <Catalog isGuest={isGuest} onStart={start} />}</EmoteWorkbench> : <section className={styles.state} aria-live="polite">
         <h2>{access.status === 'checking' ? 'Checking availability…' : access.status === 'disabled' ? 'EmoteUtils is disabled' : access.status === 'offline' ? 'You’re offline' : access.status === 'expired' ? 'Please sign in again' : 'EmoteUtils is unavailable'}</h2>

@@ -126,3 +126,11 @@ const { runAccountRecoveryTests } = await import('./account-recovery-tests.mjs')
 await run('Admin recovery reset and current-password requests match the backend contract', runAccountRecoveryTests)
 const { runRecaptchaTests } = await import('./recaptcha-tests.mjs')
 await run('Captcha failures are reported as captcha failures, not as an unreachable server', runRecaptchaTests)
+const { recordToolVisit } = await import('../src/utils/recordToolVisit.js')
+await run('Opening a tool counts once per visit and a failed count is ignored', async () => {
+  const sent = []
+  const send = path => { sent.push(path); return Promise.reject(new Error('offline')) }
+  for (const path of ['/dashboard', '/calculator', '/calculator', '/dashboard', '/calculator', '/profile']) recordToolVisit(path, send)
+  await new Promise(resolve => setTimeout(resolve))
+  assert.deepEqual(sent, ['/calculator', '/calculator'])
+})

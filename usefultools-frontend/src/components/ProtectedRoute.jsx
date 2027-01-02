@@ -1,6 +1,9 @@
-import { Navigate } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth }   from '../auth/useAuth'
 import { AUTH_STATUS } from '../auth/authLifecycle'
+import { recordToolUsage } from '../api/apiClient'
+import { recordToolVisit } from '../utils/recordToolVisit'
 
 /**
  * ProtectedRoute — a guard that blocks unauthenticated access to a route.
@@ -29,6 +32,10 @@ import { AUTH_STATUS } from '../auth/authLifecycle'
  */
 export default function ProtectedRoute({ children }) {
   const auth = useAuth()
+  const { pathname } = useLocation()
+  const ready = auth.isLoggedIn && auth.authStatus === AUTH_STATUS.AUTHENTICATED
+
+  useEffect(() => { if (ready) recordToolVisit(pathname, recordToolUsage) }, [ready, pathname])
 
   if (auth.authStatus === AUTH_STATUS.INITIALIZING || auth.authStatus === AUTH_STATUS.AUTHENTICATING) {
     return <div role="status" aria-live="polite">Checking session…</div>
